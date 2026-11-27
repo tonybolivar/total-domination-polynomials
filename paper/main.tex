@@ -1,0 +1,820 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage{microtype}
+\emergencystretch=1.5em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\Btilde}{\widetilde{B}}
+
+\title{Non-Unimodality and Root Distributions of Total Domination Polynomials: Disproving the Alikhani--Jafari Conjectures}
+\author{Anthony Bolivar\\
+\small \texttt{abolivar@colgate.edu}}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The \emph{total domination polynomial} $D_t(G, x) = \sum_{k = \gamma_t(G)}^{n} d_t(G, k)\, x^k$ of a finite simple graph $G$ without isolated vertices enumerates subsets $S \subseteq V(G)$ meeting every \emph{open} neighborhood $N_G(v)$. Alikhani and Jafari (2016/2020) conjectured that $D_t(G, x)$ is always unimodal (Conjecture~2.9) and that every integer root of $D_t(G, x)$ lies in $\{-3, -2, -1, 0\}$ (Conjecture~3.10). We disprove both conjectures and establish sharp structural bounds on non-unimodality and root distributions.
+
+First, we construct explicit connected non-unimodal graphs at order $n = 5{,}068$ (general) and orders $n = 6{,}852$ and $n = 7{,}605$ (bipartite, the latter with $\Delta = 25$). Second, we construct deterministic connected bipartite graphs whose total domination polynomials exhibit arbitrarily many ($K \ge 2$) interior local maxima separated by valleys of arbitrary depth ratio $> \rho$, and prove that arbitrarily deep non-unimodality persists among connected bipartite graphs of uniformly bounded maximum degree $\Delta(G) \le 20$. Third, a closed-neighborhood bipartite lift satisfying $D_t(\Btilde(H), x) = (D(H, x))^2$ proves that total domination roots of connected bipartite graphs are dense in $\C$, while the subdivided complete graphs $S(K_r)$ yield a $10$-vertex connected bipartite counterexample to Conjecture~3.10 ($x = -4$) and show that the integer roots of $D_t(G, x)$ are precisely $\Z_{\le 0}$. Finally, log-concavity already fails for a connected graph on $n = 8$ vertices. Our disproofs of Conjectures~2.9 and~3.10 and the $\Z_{\le 0}$ integer-root characterization are formally verified end-to-end inside the Lean~4 kernel without external libraries, \texttt{sorry}, or \texttt{native\_decide}.
+\end{abstract}
+
+\medskip
+\noindent\textbf{Keywords:} Total domination polynomial; unimodality; Alikhani--Jafari conjecture; bipartite graphs; bounded-degree graphs; polynomial roots; formal verification; Lean~4.
+
+\noindent\textbf{MSC 2020:} 05C31, 05C69, 05A20, 68V20.
+
+% =============================================================================
+\section{Introduction}
+% =============================================================================
+
+Unimodality and log-concavity of graph polynomials are central themes in algebraic combinatorics. While classical results establish unimodality for matching polynomials (via real-rootedness~\cite{HeilmannLieb1972}) and chromatic polynomials (via Lorentzian / Hodge-theoretic log-concavity~\cite{Huh2012,AdiprasitoHuhKatz2018}), domination-type polynomials exhibit subtler behavior because their defining set systems are upward-closed filters rather than matroids or simplicial complexes.
+
+Let $G = (V, E)$ be a finite, simple, undirected, loopless graph on $n = |V| \ge 2$ vertices with minimum degree $\delta(G) \ge 1$. For $v \in V$, its \emph{open neighborhood} is $N_G(v) := \{u \in V : \{u, v\} \in E\}$ (so $v \notin N_G(v)$), while its \emph{closed neighborhood} is $N_G[v] := N_G(v) \cup \{v\}$. A subset $S \subseteq V$ is an \emph{ordinary dominating set} if $N_G[v] \cap S \neq \emptyset$ for all $v \in V$, and a \emph{total dominating set} (TDS) if
+\[
+  \forall v \in V, \qquad N_G(v) \cap S \;\neq\; \emptyset.
+\]
+Crucially, under open-neighborhood total domination, a vertex $v \in S$ does \emph{not} dominate itself: every vertex in $S$ must also possess a neighbor inside $S$, so $G[S]$ has no isolated vertices and $|S| \ge 2$. Let $d_t(G, k) := \#\{S \subseteq V : |S| = k \text{ and } S \text{ is a TDS of } G\}$ and let $\gamma_t(G) := \min\{k : d_t(G, k) > 0\}$ be the total domination number. The \emph{total domination polynomial} of $G$ is
+\[
+  D_t(G, x) \;:=\; \sum_{k = \gamma_t(G)}^{n} d_t(G, k)\, x^k,
+\]
+and the ordinary domination polynomial is $D(G, x) := \sum_{k = \gamma(G)}^{n} d(G, k)\, x^k$. A sequence $(a_0, \dots, a_n)$ of nonnegative reals is \emph{unimodal} if there exists $m \in \{0, \dots, n\}$ such that $a_0 \le \dots \le a_m \ge \dots \ge a_n$; equivalently, it is \emph{non-unimodal} iff there exist indices $0 \le k_1 < k_2 < k_3 \le n$ with $a_{k_1} > a_{k_2} < a_{k_3}$.
+
+In 2016 (published 2020), Alikhani and Jafari~\cite{AlikhaniJafari2016} initiated the systematic study of total domination polynomials and posed two conjectures.
+
+\medskip
+\noindent\textbf{Conjecture 2.9 of Alikhani and Jafari~\cite{AlikhaniJafari2016}.}
+\emph{For every finite simple graph $G$ without isolated vertices ($\delta(G) \ge 1$), the total domination polynomial $D_t(G, x)$ is unimodal.}
+
+\smallskip
+\noindent\textbf{Conjecture 3.10 of Alikhani and Jafari~\cite{AlikhaniJafari2016}.}
+\emph{If $r$ is an integer root of $D_t(G, x)$, then $r \in \{-3, -2, -1, 0\}$.}
+\medskip
+
+Unimodality of $D_t(G, x)$ was subsequently established for complete and complete bipartite graphs, friendship graphs, paths, cycles, coronas, generalized helms, and selected structured families~\cite{AlikhaniJafari2016,AlikhaniJafari2019,AlikhaniJafari2025,HuShanWangWei2016,LatheeshkumarAnilKumar2017}, while Alikhani and Jafari proved Conjecture~3.10 conditionally for dense graphs with $\delta(G) \ge 2n/3$~\cite{AlikhaniJafari2016}. Meanwhile, adjacent unimodality conjectures have recently fallen: Alavi, Malde, Schwenk, and Erd\H{o}s~\cite{AMSE1987} showed independence polynomials fail unimodality for general graphs (and Kadrawi and Levit~\cite{KadrawiLevit2023} disproved log-concavity for trees starting at order $n = 26$); Chalmers~\cite{Chalmers2026} disproved the Alikhani--Peng conjecture~\cite{AlikhaniPeng2009} for \emph{ordinary} (closed-neighborhood) domination polynomials $D(G, x)$ in October~2026; and Newton~\cite{Newton2026} disproved unimodality for zero-forcing polynomials in November~2026.
+
+Conjecture~2.9 for open-neighborhood total domination polynomials $D_t(G, x)$ remained open. Open neighborhoods alter both local gadget dynamics and standard polynomial operations: for instance, the Brown--Tufts substitution identity $D(G[K_t], x) = D(G, (1+x)^t - 1)$~\cite{BrownTufts2014} fails for $D_t(G[K_t], x)$~\cite{Dod2016}, the corona $H \circ K_1$ collapses trivially to $D_t(H \circ K_1, x) = x^{|H|}(1+x)^{|H|}$, and every bipartite graph satisfies the factorization $D_t(G, x) = D(A \to B; x) \cdot D(B \to A; x)$, which can easily smear out a bimodal factor through convolution with the opposing bipartition side.
+
+\subsection{Summary of Main Results}
+
+In this paper we completely disprove both Conjecture~2.9 and Conjecture~3.10 of Alikhani and Jafari~\cite{AlikhaniJafari2016} and establish sharp structural, asymptotic, bounded-degree, root-distribution, and machine-checked results for $D_t(G, x)$. Table~\ref{tab:summary} summarizes our explicit witnesses and structural theorems.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Result / Witness & Order $n$ & Edges $|E|$ & Bipartite & $\Delta(G)$ & Main Property & Verified By \\
+\midrule
+Thm.~\ref{thm:clq}: $G_{\mathrm{clq}}^*$ & $5{,}068$ & $10{,}288$ & No & $397$ & $2685 > 2720 < 2731$ & Lean~4 + Exact Int \\
+Thm.~\ref{thm:bip}(a): $G_{\mathrm{ST}}^*$ & $6{,}852$ & $9{,}763$ & Yes & $177$ & $4123 > 4159 < 4176$ & Exact Int (full spec.) \\
+Thm.~\ref{thm:bip}(b): $G_{\mathrm{bip}}^*$ & $7{,}605$ & $10{,}400$ & Yes & $25$ & $4633 > 4649 < 4690$ & Exact Int (full spec.) \\
+Thm.~\ref{thm:multipeak}: $G_{\mathrm{tower}}^{(K)}$ & explicit & explicit & Yes & grows & $K$ peaks, ratio $> \rho$ & Pure Analytic Proof \\
+Thm.~\ref{thm:bounded}: $G_{\mathrm{BD}}(\mathcal{H})$ & large $g$ & $O(g)$ & Yes & $\le 20$ & ratio $> \rho$ & Analytic + Exact $\mathbb{Q}$ Cert. \\
+Thm.~\ref{thm:roots}: $\Btilde(H)$ & $2|V(H)|$ & --- & Yes & $\Delta(H){+}1$ & $D_t(\Btilde(H),x) = D(H,x)^2$ & Pure Proof + $2^n$ Check \\
+Prop.~\ref{prop:introots}: $S(K_r), P_4$ & $\binom{r+1}{2}$ & $r(r{-}1)$ & Yes & $r{-}1$ & Root $-r$ ($\forall r \ge 2$); $\Z_{\le 0}$ & Lean~4 + Pure + $2^n$ \\
+Prop.~\ref{prop:lc}: $K_3\text{--}K_5$ & $8$ & $14$ & No & $5$ & $d_t(3)^2 = 36 < 37$ & Pure Proof + $2^8$ Check \\
+\bottomrule
+\end{tabular}
+\caption{Summary of certified counterexamples, asymptotic constructions, root characterizations, and structural obstructions for $D_t(G, x)$ ($\delta(G) \ge 1$ throughout).}
+\label{tab:summary}
+\end{table}
+
+All computational certifications in Sections~\ref{sec:explicit} and~\ref{sec:bounded} use strictly arbitrary-precision integer (\texttt{int}) and rational (\texttt{Fraction}) arithmetic with zero floating-point operations (reproducible via \texttt{paper/verify\_all.py}), and both Theorem~\ref{thm:clq} (Conjecture~2.9) and Proposition~\ref{prop:introots} (Conjecture~3.10) are independently verified from scratch inside the Lean~4 kernel without \texttt{sorry}, \texttt{native\_decide}, or external libraries (Section~\ref{sec:lean}).
+
+% =============================================================================
+\section{Preliminaries and Exact Generating-Function Families}
+\label{sec:families}
+% =============================================================================
+
+We record three elementary open-neighborhood identities used throughout:
+\begin{enumerate}[label=(\roman*), leftmargin=*]
+  \item \textbf{Complete graphs:} For $s \ge 2$, a subset $S \subseteq V(K_s)$ totally dominates $K_s$ iff $|S| \ge 2$, giving $D_t(K_s, x) = (1 + x)^s - 1 - sx$.
+  \item \textbf{Bipartite factorization~\cite{LatheeshkumarAnilKumar2017}:} If $G = (A, B; E)$ is bipartite with $\delta(G) \ge 1$, then $N_G(A) \subseteq B$ and $N_G(B) \subseteq A$, so $S = S_A \sqcup S_B$ ($S_A \subseteq A, S_B \subseteq B$) is a TDS of $G$ iff $S_A$ intersects $N_G(b)$ for every $b \in B$ and $S_B$ intersects $N_G(a)$ for every $a \in A$. Hence
+  \[
+    D_t(G, x) \;=\; D(A \to B; x) \cdot D(B \to A; x),
+  \]
+  where $D(A \to B; x) := \sum_{S_A \subseteq A :\, \forall b \in B,\, N_G(b) \cap S_A \neq \emptyset} x^{|S_A|}$ and symmetrically for $D(B \to A; x)$.
+  \item \textbf{Support-vertex forcing and upper-half localization:} If $w \in V$ has degree~$1$ with $N_G(w) = \{e\}$, then every TDS $S$ of $G$ satisfies $e \in S$ (while $e$ itself still requires a neighbor in $S$). Moreover, because total dominating sets form an upward-closed filter in $2^V$, symmetric chain decomposition yields $d_t(G, 0) \le d_t(G, 1) \le \dots \le d_t(G, \lceil n/2 \rceil)$~\cite{AlikhaniJafari2016}; every non-unimodal valley $k_2$ must therefore satisfy $k_2 > \lceil n/2 \rceil$.
+\end{enumerate}
+
+\paragraph{Why compact counterexamples require additive-mean gadgets and sparse switches.}
+To create a non-unimodal dip in $D_t(G, x)$ at modest vertex count, we must overcome two obstructions. First, pairing a $\forall$-trigger switch ($X \subseteq S$ vs.\ $X \not\subseteq S$) with plain independent-set gadgets $E_s$ produces \emph{cancelling} mean shifts ($\mu_{\mathrm{free}} < \mu_{\mathrm{forced}}$ while $\mu_{\mathrm{ON}} > \mu_{\mathrm{OFF}}$). By contrast, attaching either internal cliques $K_{s_\ell}$ or star-brooms (whose forced degree-1 support vertices contribute zero variance!) flips the sign so that the switch and gadget mean shifts \emph{add constructively} ($\mu_P > \mu_Q$). Second, replacing a complete bipartite switch $K_{a, m}$ (which incurs $am = \Theta(m^2)$ degree-2 switch vertices and smears peaks via $\Theta(m)$ binomial standard deviation) by a subdivided complete-graph or complete-bipartite blowup $S(K_p)$ or $S(K_{g_1, g_2})$ slashes the switch-vertex count by more than an order of magnitude while quadratically suppressing mixed states ($f_u = \binom{p-u}{2}$ or $k_1 k_2$).
+
+\subsection{Family A: Anchored Clique-Switch \texorpdfstring{$S(K_p)$}{S(Kp)} Graphs}
+
+\begin{definition}[Family A: $G_{\mathrm{clq}}(p_1, p_2; g_1; \mathcal{F})$]
+\label{def:clq}
+Let $p_1, p_2 \ge 0$ with $p := p_1 + p_2 \ge 2$, $g_1 \ge 1$, and let $\mathcal{F} = (s_1, \dots, s_r)$ be a nonempty tuple of integers $s_\ell \ge 2$ with total size $S_{\mathcal{F}} := \sum_{\ell=1}^{r} s_\ell$. Set $Q := \binom{p}{2}$, $m_1 := p_1 g_1 + p_2(g_1 + 1)$, and $E_{\mathrm{sw}} := (p - 1) m_1$. Define the simple undirected graph $G_{\mathrm{clq}}(p_1, p_2; g_1; \mathcal{F})$ on
+\[
+  n \;=\; 4 + m_1 + Q + E_{\mathrm{sw}} + Q S_{\mathcal{F}}
+\]
+vertices as follows:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Global $4$-vertex anchor:} a path $z' - z - q - q'$ on $4$ vertices.
+  \item \emph{Left switch blocks:} $p$ pairwise disjoint independent sets $X_0, \dots, X_{p-1}$, where $|X_a| = g_1$ for $0 \le a < p_1$ and $|X_a| = g_1 + 1$ for $p_1 \le a < p$; write $X := \bigsqcup_{a=0}^{p-1} X_a$ ($|X| = m_1$).
+  \item \emph{Right gadget roots:} an independent set $U = \{u_{\{a,b\}} : 0 \le a < b < p\}$ of size $Q$.
+  \item \emph{Anchor edges:} connect the hub $z$ to every vertex of $X \cup U$.
+  \item \emph{Degree-$2$ switch vertices $B_{\mathrm{cross}}$:} for each unordered pair $\{a, b\} \in \binom{[p]}{2}$ and each $x \in X_a \cup X_b$, introduce a distinct vertex $b_{x, \{a,b\}}$ with open neighborhood $\{x,\, u_{\{a,b\}}\}$. Since each $x \in X_a$ lies in $p - 1$ pairs, $|B_{\mathrm{cross}}| = (p - 1) m_1 = E_{\mathrm{sw}}$.
+  \item \emph{Clique clusters $C$:} for each $u \in U$ and each $\ell \in \{1, \dots, r\}$, introduce a disjoint clique $C_{u, \ell} \cong K_{s_\ell}$ and connect $u$ to every vertex of $C_{u, \ell}$.
+\end{itemize}
+Clearly $G_{\mathrm{clq}}(p_1, p_2; g_1; \mathcal{F})$ is finite, simple, loopless, connected (via hub $z$), and has $\delta = 1$ (at $z', q'$).
+\end{definition}
+
+\begin{lemma}[Exact Polynomial of Family A]
+\label{lem:clq}
+For $G = G_{\mathrm{clq}}(p_1, p_2; g_1; \mathcal{F})$, define
+\[
+  A(x) := x(1+x)^{S_{\mathcal{F}}}, \qquad
+  B(x) := \prod_{\ell=1}^{r}\bigl((1+x)^{s_\ell} - 1 - s_\ell x\bigr), \qquad
+  P(x) := A(x) + B(x),
+\]
+and for each $u \in \{0, 1, \dots, p\}$ set $f_u := \binom{p - u}{2}$ (with $\binom{1}{2} = \binom{0}{2} = 0$) and
+\begin{align*}
+  X_u(x) := \sum_{\substack{u_1 + u_2 = u \\ 0 \le u_1 \le p_1,\, 0 \le u_2 \le p_2}}
+  \binom{p_1}{u_1}\binom{p_2}{u_2}\,
+  &x^{(p_1 - u_1) g_1 + (p_2 - u_2)(g_1 + 1)}\\
+  &\times \bigl((1+x)^{g_1} - x^{g_1}\bigr)^{u_1} \bigl((1+x)^{g_1 + 1} - x^{g_1 + 1}\bigr)^{u_2}.
+\end{align*}
+Then
+\[
+  D_t(G, x) \;=\; x^2 (1+x)^{2 + E_{\mathrm{sw}}} \sum_{u=0}^{p} X_u(x)\, A(x)^{Q - f_u}\, P(x)^{f_u}.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $S \subseteq V(G)$ and examine the open-neighborhood condition $N_G(v) \cap S \neq \emptyset$ for all $v \in V(G)$:
+\begin{enumerate}[label=\arabic*., leftmargin=*, itemsep=2pt]
+  \item \emph{Anchor:} Since $N_G(z') = \{z\}$ and $N_G(q') = \{q\}$, every TDS must satisfy $z, q \in S$. Once $z, q \in S$, every vertex in $\{z', z, q, q'\} \cup X \cup U$ is already dominated, and neither $z'$ nor $q'$ has neighbors outside $\{z, q\}$, leaving $z', q'$ unconstrained and contributing $x^2(1+x)^2$.
+  \item \emph{Switch vertices:} Each $b_{x, \{a,b\}} \in B_{\mathrm{cross}}$ has open neighborhood $\{x, u_{\{a,b\}}\} \subseteq X \cup U$ (already dominated by $z \in S$). Thus $S \cap B_{\mathrm{cross}}$ is unconstrained (contributing $(1+x)^{E_{\mathrm{sw}}}$), while $b_{x, \{a,b\}}$ is dominated iff $\{x, u_{\{a,b\}}\} \cap S \neq \emptyset$.
+  \item \emph{Pairwise switching:} Across $x \in X_a \cup X_b$, the switch constraints hold iff $(X_a \cup X_b \subseteq S) \lor (u_{\{a,b\}} \in S)$. Setting $W := \{a \in \{0, \dots, p-1\} : X_a \not\subseteq S\}$ with $|W| = u = u_1 + u_2$, summing $x^{|S \cap X|}$ over all $S \cap X$ realizing $|W| = u$ gives $X_u(x)$.
+  \item \emph{Clique gadgets:} Given $W$ with $|W| = u$, exactly $f_u = \binom{p-u}{2}$ pairs $\{a, b\}$ avoid $W$ (leaving $u_{\{a,b\}}$ unconstrained) and $Q - f_u$ pairs meet $W$ (forcing $u_{\{a,b\}} \in S$). Each $u \in U$ is already dominated by $z \in S$: if $u \in S$, all $S_{\mathcal{F}}$ attached clique vertices are dominated and unconstrained, contributing $A(x) = x(1+x)^{S_{\mathcal{F}}}$; if $u \notin S$, each $C_{u,\ell} \cong K_{s_\ell}$ must be internally totally dominated ($|S \cap C_{u,\ell}| \ge 2$), contributing $B(x)$.
+\end{enumerate}
+Multiplying across all $Q$ roots and summing over $u = 0, \dots, p$ proves the formula.
+\end{proof}
+
+\subsection{Family B1: Bipartite Star-Tree Graphs \texorpdfstring{$G_{\mathrm{ST}}(\mathcal{C}, F; r, d)$}{GST}}
+
+\begin{definition}[Family B1: $G_{\mathrm{ST}}(\mathcal{C}, F; r, d)$]
+\label{def:st}
+Fix a finite simple base graph $F = ([g], E_F)$ with $m = |E_F| \ge 1$ edges, positive cluster sizes $\mathcal{C} = (b_1, \dots, b_g)$ ($n_A := \sum_{i=1}^g b_i$, $n_B := \sum_{\{i,j\} \in E_F} (b_i + b_j)$), and integers $r, d \ge 1$. Define the bipartite graph $G_{\mathrm{ST}}(\mathcal{C}, F; r, d) = (L, R; E)$ on $n = n_A + n_B + m(1 + r + rd) + 2$ vertices by:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Left part $L$:} disjoint clusters $A = C_1 \sqcup \dots \sqcup C_g$ ($|C_i| = b_i$), one root $y_e$ and $rd$ pendant leaves $w_{e, j, \ell}$ ($1 \le j \le r$, $1 \le \ell \le d$) for each $e \in E_F$, and one pendant leaf $\ell^*$.
+  \item \emph{Right part $R$:} hub $z^*$; for each $e = \{i, j\} \in E_F$, $b_i + b_j$ checker vertices $b_{e, u}$ ($u \in C_i \cup C_j$) and $r$ star centers $v_{e, 1}, \dots, v_{e, r}$.
+  \item \emph{Edges (all between $L$ and $R$):} $z^*$ adjacent to $A \cup \{\ell^*\}$; $N(b_{e, u}) = \{u, y_e\}$; $N(v_{e, j}) = \{y_e, w_{e, j, 1}, \dots, w_{e, j, d}\}$.
+\end{itemize}
+Then $G_{\mathrm{ST}}(\mathcal{C}, F; r, d)$ is simple, connected, bipartite, and has $\delta = 1$.
+\end{definition}
+
+\begin{lemma}[Exact Polynomial of Family B1]
+\label{lem:st}
+Set $Q_{\mathrm{ST}}(x) := x(1+x)^{rd}$, $P_{\mathrm{ST}}(x) := Q_{\mathrm{ST}}(x) + ((1+x)^d - 1)^r$, and for $K \subseteq [g]$ let $e_F(K) := \#\{e \in E_F : e \subseteq K\}$. Then $D_t(G_{\mathrm{ST}}(\mathcal{C}, F; r, d), x) = D(R \to L; x) \cdot D(L \to R; x)$, where
+\[
+  D(R \to L; x) \;=\; x^{1 + mr}(1+x)^{n_B},
+\]
+\begin{align*}
+  D(L \to R; x) \;=\; (1+x)\sum_{K \subseteq [g]}
+  &\Bigl(\prod_{i \in K} x^{b_i}\Bigr)\Bigl(\prod_{i \notin K} \bigl((1+x)^{b_i} - x^{b_i}\bigr)\Bigr)\\
+  &\times P_{\mathrm{ST}}(x)^{e_F(K)} Q_{\mathrm{ST}}(x)^{m - e_F(K)} \;-\; Q_{\mathrm{ST}}(x)^m.
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+By bipartite factorization, $D_t = D(R \to L) \cdot D(L \to R)$.
+In $R \to L$, leaf $\ell^*$ forces $z^* \in S_R$ (dominating $\ell^*$ and $A$), and leaves $w_{e, j, 1}$ force all $mr$ star centers $v_{e, j} \in S_R$ (dominating all $w_{e, j, \ell}$ and every $y_e$). Thus all $n_B$ checkers $b_{e, u} \in R$ are unconstrained, giving $D(R \to L; x) = x^{1 + mr}(1+x)^{n_B}$.
+In $L \to R$, let $K := \{i \in [g] : C_i \subseteq S_L\}$. Each $e \in E_F$ with $e \not\subseteq K$ forces $y_e \in S_L$ (contributing $Q_{\mathrm{ST}}(x)$), while each $e \subseteq K$ leaves $y_e$ unconstrained (contributing $Q_{\mathrm{ST}}(x)$ when $y_e \in S_L$, and $((1+x)^d - 1)^r$ when $y_e \notin S_L$ since each $v_{e, j}$ must be hit by its $d$ leaves). Finally, $N(z^*) = A \cup \{\ell^*\}$ forbids precisely the event $(S_L \cap A = \emptyset,\, \ell^* \notin S_L)$, for which $K = \emptyset$ and the gadget factor is $Q_{\mathrm{ST}}(x)^m$. Subtracting $Q_{\mathrm{ST}}(x)^m$ completes the proof.
+\end{proof}
+
+\subsection{Family B2: Anchor-Free Uniform Bipartite Broom-Switch Graphs}
+
+\begin{definition}[Family B2: $G_{\mathrm{bip}}(p; g_1; r, s)$]
+\label{def:bip}
+Let $p \ge 2$ and $g_1, r, s \ge 1$. Set $Q := \binom{p}{2}$, $m_1 := p g_1$, and $E_{\mathrm{sw}} := (p - 1) m_1$. Define the anchor-free bipartite graph $G_{\mathrm{bip}}(p; g_1; r, s) = (A, B; E)$ on $n = m_1 + Q + E_{\mathrm{sw}} + Qr(s + 1)$ vertices by:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item $A = X \sqcup U \sqcup W$, where $X = \bigsqcup_{a=0}^{p-1} X_a$ ($|X_a| = g_1$), $U = \{u_{\{a,b\}} : 0 \le a < b < p\}$, and $W = \bigsqcup_{u \in U} \bigsqcup_{\ell=1}^{r} W_{u, \ell}$ ($|W_{u,\ell}| = s$).
+  \item $B = B_{\mathrm{cross}} \sqcup E_{\mathrm{gad}}$, where $B_{\mathrm{cross}} = \{b_{x, \{a,b\}} : 0 \le a < b < p,\, x \in X_a \cup X_b\}$ has $N(b_{x, \{a,b\}}) = \{x, u_{\{a,b\}}\}$ and $E_{\mathrm{gad}} = \{e_{u, \ell} : u \in U,\, 1 \le \ell \le r\}$ has $N(e_{u,\ell}) = \{u\} \cup W_{u,\ell}$.
+\end{itemize}
+Then $G_{\mathrm{bip}}(p; g_1; r, s)$ is simple, connected, bipartite, and has $\delta = 1$ (at leaves $W$) and vertex degrees in $\{1, 2, s+1, 2g_1 + r, p - 1\}$.
+\end{definition}
+
+\begin{lemma}[Exact Polynomial of Family B2]
+\label{lem:bip}
+Set $P_{\mathrm{bip}}(x) := x(1+x)^{rs} + ((1+x)^s - 1)^r$ and $f_u := \binom{p - u}{2}$. Then
+\begin{align*}
+  D_t\bigl(G_{\mathrm{bip}}(p; g_1; r, s),\, x\bigr) \;=\;
+  x^{Qr}\bigl((1+x)^{p-1} - 1\bigr)^{p g_1}
+  \sum_{u=0}^{p} &\binom{p}{u} x^{(p-u)g_1}\bigl((1+x)^{g_1} - x^{g_1}\bigr)^u\\
+  &\times x^{Q - f_u}(1+x)^{(Q - f_u)rs} P_{\mathrm{bip}}(x)^{f_u}.
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+In $D(B \to A; x)$, the leaves $W_{u,\ell}$ force $E_{\mathrm{gad}} \subseteq S_B$ ($x^{Qr}$), dominating all $u \in U$. Each $x \in X$ has a private neighborhood of $p - 1$ switch vertices in $B_{\mathrm{cross}}$, and these $p g_1$ neighborhoods partition $B_{\mathrm{cross}}$; thus $D(B \to A; x) = x^{Qr}((1+x)^{p-1} - 1)^{p g_1}$. The factor $D(A \to B; x)$ follows identically to Lemma~\ref{lem:clq} by grouping $S_A \cap X$ according to $u = |\{a : X_a \not\subseteq S_A\}|$.
+\end{proof}
+
+\subsection{Family C: Connected Bipartite \texorpdfstring{$K$}{K}-Peak Tower Graphs}
+
+\begin{definition}[Family C: $G_{\mathrm{tower}}^{(K)}(a_1, \dots, a_{K-1}; m, r, s)$]
+\label{def:tower}
+Fix $K \ge 2$ and positive integers $a_1, \dots, a_{K-1}, m, r, s \ge 1$. Set $A_0 := 0$ and $A_L := \sum_{q=1}^{L} a_q$ ($1 \le L \le K-1$). Define the bipartite graph $G_{\mathrm{tower}}^{(K)} = (A, B; E)$ on $n = A_{K-1} + (K-1)m(1 + r + rs) + m\sum_{t=1}^{K-1} A_t$ vertices by:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item $A = \bigl(\bigsqcup_{q=1}^{K-1} X^{(q)}\bigr) \sqcup \bigl(\bigsqcup_{t=1}^{K-1} U^{(t)}\bigr) \sqcup \bigl(\bigsqcup_{t=1}^{K-1} \bigsqcup_{j=1}^{m} \bigsqcup_{\ell=1}^{r} W_{j,\ell}^{(t)}\bigr)$, with $|X^{(q)}| = a_q$, $U^{(t)} = \{u_1^{(t)}, \dots, u_m^{(t)}\}$, $|W_{j,\ell}^{(t)}| = s$. Write $\overline{X}^{(t)} := \bigsqcup_{q=1}^{t} X^{(q)}$ ($|\overline{X}^{(t)}| = A_t$).
+  \item $B = \bigl(\bigsqcup_{t=1}^{K-1} B_{\mathrm{cross}}^{(t)}\bigr) \sqcup \bigl(\bigsqcup_{t=1}^{K-1} E_{\mathrm{gad}}^{(t)}\bigr)$, where $B_{\mathrm{cross}}^{(t)} = \{b_{x,j}^{(t)} : x \in \overline{X}^{(t)},\, j \in [m]\}$ has $N(b_{x,j}^{(t)}) = \{x, u_j^{(t)}\}$ and $E_{\mathrm{gad}}^{(t)} = \{e_{j,\ell}^{(t)} : j \in [m],\, \ell \in [r]\}$ has $N(e_{j,\ell}^{(t)}) = \{u_j^{(t)}\} \cup W_{j,\ell}^{(t)}$.
+\end{itemize}
+Because $a_1 \ge 1$, every $u_j^{(t)}$ connects via $B_{\mathrm{cross}}^{(t)}$ to $X^{(1)} \subseteq \overline{X}^{(t)}$ and every $x \in X^{(q)}$ connects via $b_{x,1}^{(q)}$ to $u_1^{(q)}$ and thence to $X^{(1)}$; thus $G_{\mathrm{tower}}^{(K)}$ is simple, connected, bipartite, and has $\delta = 1$.
+\end{definition}
+
+\begin{lemma}[Exact Polynomial of Family C]
+\label{lem:tower}
+Set $Q(x) := x(1+x)^{rs}$, $P(x) := x(1+x)^{rs} + ((1+x)^s - 1)^r$, and
+\[
+  w_L(x) := \begin{cases}
+    x^{A_L}\bigl((1+x)^{a_{L+1}} - x^{a_{L+1}}\bigr)(1+x)^{A_{K-1} - A_{L+1}} & \text{if } 0 \le L \le K - 2,\\
+    x^{A_{K-1}} & \text{if } L = K - 1.
+  \end{cases}
+\]
+Then
+\[
+  D_t\bigl(G_{\mathrm{tower}}^{(K)},\, x\bigr) \;=\; x^{(K-1)mr} \Biggl[\prod_{q=1}^{K-1}\Bigl((1+x)^{(K-q)m} - 1\Bigr)^{a_q}\Biggr] \sum_{L=0}^{K-1} w_L(x)\, P(x)^{Lm}\, Q(x)^{(K - 1 - L)m}.
+\]
+\end{lemma}
+
+\begin{proof}
+In $D(B \to A; x)$, leaves $W$ force all $(K-1)mr$ vertices of $E_{\mathrm{gad}} \subseteq S_B$, dominating every $u_j^{(t)}$. Each $x \in X^{(q)}$ belongs to $\overline{X}^{(t)}$ for the $K - q$ layers $t \in \{q, \dots, K-1\}$, so $x$ has a private neighborhood of $(K-q)m$ switch vertices in $B_{\mathrm{cross}}$; hence $D(B \to A; x) = x^{(K-1)mr} \prod_{q=1}^{K-1} ((1+x)^{(K-q)m} - 1)^{a_q}$.
+In $D(A \to B; x)$, partition subsets $S_X := S_A \cap \overline{X}^{(K-1)}$ by their activation level $L(S_X) := \max\{L \in \{0, \dots, K-1\} : \overline{X}^{(L)} \subseteq S_X\}$ ($\overline{X}^{(0)} := \emptyset$), whose generating polynomial is precisely $w_L(x)$. For $1 \le t \le L$, $\overline{X}^{(t)} \subseteq S_X$ leaves all $m$ roots in $U^{(t)}$ unconstrained (contributing $P(x)^m$); for $L + 1 \le t \le K - 1$, some vertex in $X^{(L+1)} \setminus S_X \subseteq \overline{X}^{(t)}$ forces all $m$ roots in $U^{(t)}$ into $S_A$ (contributing $Q(x)^m$). Multiplying across layers and summing over $L$ gives the formula.
+\end{proof}
+
+% =============================================================================
+\section{Explicit Certified Counterexamples (Theorems~\ref{thm:clq} and~\ref{thm:bip})}
+\label{sec:explicit}
+% =============================================================================
+
+To rule out open-vs.-closed neighborhood errors or algebraic oversights, the accompanying standalone zero-float script \texttt{paper/verify\_all.py} explicitly constructs the adjacency lists and cross-checks Lemmas~\ref{lem:clq}--\ref{lem:tower} (plus Theorems~\ref{thm:bounded}--\ref{thm:roots} and Propositions~\ref{prop:introots}--\ref{prop:lc}) against raw $O(2^n \cdot n)$ open-neighborhood brute-force enumeration across 29 small instances up to $n = 22$, finding zero discrepancies. It then computes the \emph{entire} coefficient spectrum $[d_t(G, 0), \dots, d_t(G, n)]$ of each witness below via byte-aligned Kronecker big-integer polynomial multiplication with divide-and-conquer binary splitting (zero floating-point operations) and cross-checks every full polynomial at seven integer evaluation points $x \in \{-2, -1, 0, 1, 2, 3, 5\}$.
+
+\begin{theorem}[Compact Connected Counterexample, $n = 5{,}068$]
+\label{thm:clq}
+Let $G_{\mathrm{clq}}^* := G_{\mathrm{clq}}(p_1 = 1,\, p_2 = 23;\, g_1 = 4;\, \mathcal{F} = (3, 4))$. Then $G_{\mathrm{clq}}^*$ is a finite, simple, undirected, connected graph of order $n = 5{,}068$ and size $|E| = 10{,}288$ with $\delta(G_{\mathrm{clq}}^*) = 1$ and $\Delta(G_{\mathrm{clq}}^*) = 397$ whose total domination polynomial is strictly non-unimodal: across its entire support $[\gamma_t, n] = [278, 5068]$, it has zero adjacent ties, exactly two strict local maxima at $k_1 = 2685$ (the unique global maximum) and $k_3 = 2731$, and a unique interior strict local minimum at $k_2 = 2720$, with
+\[
+  d_t(G_{\mathrm{clq}}^*, 2685) \;>\; d_t(G_{\mathrm{clq}}^*, 2720) \;<\; d_t(G_{\mathrm{clq}}^*, 2731)
+\]
+and exact rational peak-to-valley ratios
+\[
+  \frac{d_t(G_{\mathrm{clq}}^*, 2685)}{d_t(G_{\mathrm{clq}}^*, 2720)} = 1.0557250968\ldots, \qquad
+  \frac{d_t(G_{\mathrm{clq}}^*, 2731)}{d_t(G_{\mathrm{clq}}^*, 2720)} = 1.0021251955\ldots.
+\]
+In particular, Conjecture~2.9 of Alikhani and Jafari~\cite{AlikhaniJafari2016} is false.
+\end{theorem}
+
+\begin{proof}
+Here $p = 24$, $Q = \binom{24}{2} = 276$, $m_1 = 1 \cdot 4 + 23 \cdot 5 = 119$, $E_{\mathrm{sw}} = 23 \cdot 119 = 2{,}737$, and $S_{\mathcal{F}} = 7$, giving $n = 4 + 119 + 276 + 2{,}737 + 276 \cdot 7 = 5{,}068$ and $|E| = 3 + (119 + 276) + 2(2{,}737) + 276(7 + 3 + 6) = 10{,}288$. By Lemma~\ref{lem:clq},
+\begin{align*}
+  D_t(G_{\mathrm{clq}}^*, x) \;=\; x^2(1+x)^{2739} \sum_{u=0}^{24} &X_u(x)\, \bigl(x(1+x)^7\bigr)^{276 - \binom{24-u}{2}}\\
+  &\times \Bigl(x(1+x)^7 + (3x^2 + x^3)(6x^2 + 4x^3 + x^4)\Bigr)^{\binom{24-u}{2}}.
+\end{align*}
+Exact arbitrary-precision evaluation across all $5{,}069$ coefficients yields $1{,}441$-digit ($4{,}784$-bit) integers near the valley with the leading digits in Table~\ref{tab:witnesses} (left) and profile in Figure~\ref{fig:profiles}(a), certifying strict monotone descent on $[2685, 2720]$ and strict monotone ascent on $[2720, 2731]$. An independent machine-checked Lean~4 proof of this inequality is detailed in Section~\ref{sec:lean}.
+\end{proof}
+
+\begin{theorem}[Compact Connected Bipartite Counterexamples, $n = 6{,}852$ and $n = 7{,}605$]
+\label{thm:bip}
+Conjecture~2.9 of Alikhani and Jafari~\cite{AlikhaniJafari2016} remains false for finite, connected, simple \emph{bipartite} graphs:
+\begin{enumerate}[label=(\alph*), leftmargin=*, itemsep=3pt]
+  \item Let $G_{\mathrm{ST}}^* := G_{\mathrm{ST}}(\mathcal{C}, K_{18, 19}; r = 3, d = 2)$, where the two sides of $K_{18,19}$ carry cluster sizes $(14 \times 5 + 4 \times 4)$ and $(14 \times 5 + 5 \times 4)$. Then $G_{\mathrm{ST}}^*$ is simple, connected, bipartite, has $n = 6{,}852$, $|E| = 9{,}763$, $\delta = 1$, $\Delta = 177$, $\gamma_t = 1370$, zero adjacent ties, exactly two strict local maxima at $k_1 = 4123$ (the unique global maximum) and $k_3 = 4176$, and a unique interior strict local minimum at $k_2 = 4159$ ($1{,}649$ decimal digits / $5{,}477$ bits):
+  \[
+    d_t(G_{\mathrm{ST}}^*, 4123) \;>\; d_t(G_{\mathrm{ST}}^*, 4159) \;<\; d_t(G_{\mathrm{ST}}^*, 4176),
+  \]
+  with exact peak-to-valley ratios $1.0561441537\ldots$ and $1.0079977535\ldots$.
+  \item Let $G_{\mathrm{bip}}^* := G_{\mathrm{bip}}(p = 26; g_1 = 5; r = 4, s = 2)$. Then $G_{\mathrm{bip}}^*$ is simple, connected, bipartite, anchor-free, has $n = 7{,}605$, $|E| = 10{,}400$, $\delta = 1$, $\Delta = 25$ (vertex degrees strictly in $\{1, 2, 3, 14, 25\}$), $\gamma_t = 1755$, zero adjacent ties, exactly two strict local maxima at $k_1 = 4633$ and $k_3 = 4690$ (the unique global maximum), and a unique interior strict local minimum at $k_2 = 4649$ ($1{,}799$ decimal digits / $5{,}974$ bits):
+  \[
+    d_t(G_{\mathrm{bip}}^*, 4633) \;>\; d_t(G_{\mathrm{bip}}^*, 4649) \;<\; d_t(G_{\mathrm{bip}}^*, 4690),
+  \]
+  with exact peak-to-valley ratios $1.0059352608\ldots$ and $1.0753042916\ldots$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (a), $m = 18 \cdot 19 = 342$, $n_{A,1} = 86$, $n_{A,2} = 90$, $n_A = 176$, and $n_B = 19 \cdot 86 + 18 \cdot 90 = 3{,}254$, so $n = 176 + 3{,}254 + 342(1 + 3 + 6) + 2 = 6{,}852$ and $|E| = 177 + 2(3{,}254) + 342 \cdot 9 = 9{,}763$. Grouping subsets $K \subseteq V_1 \sqcup V_2$ in Lemma~\ref{lem:st} by $k_1 = |K \cap V_1| \in \{0, \dots, 18\}$ and $k_2 = |K \cap V_2| \in \{0, \dots, 19\}$ gives $e_F(K) = k_1 k_2$ and exact Kronecker evaluation across all $6{,}853$ coefficients yields Table~\ref{tab:witnesses} (middle) and Figure~\ref{fig:profiles}(b).
+For (b), $Q = \binom{26}{2} = 325$, $|A| = 130 + 325 + 2{,}600 = 3{,}055$, $|B| = 3{,}250 + 1{,}300 = 4{,}550$, $n = 7{,}605$, $|E| = 10{,}400$, and exact Kronecker evaluation of Lemma~\ref{lem:bip} across all $7{,}606$ coefficients yields Table~\ref{tab:witnesses} (right) and Figure~\ref{fig:profiles}(c).
+\end{proof}
+
+\input{fig_profiles.tex}
+
+\begin{table}[h]
+\centering
+\scriptsize
+\begin{tabular}{@{}cr|cr|cr@{}}
+\toprule
+\multicolumn{2}{c|}{$G_{\mathrm{clq}}^*$ ($n=5{,}068$, $\lfloor d_t(k)/10^{1428}\rfloor$)} &
+\multicolumn{2}{c|}{$G_{\mathrm{ST}}^*$ ($n=6{,}852$, $\lfloor d_t(k)/10^{1636}\rfloor$)} &
+\multicolumn{2}{c}{$G_{\mathrm{bip}}^*$ ($n=7{,}605$, $\lfloor d_t(k)/10^{1786}\rfloor$)} \\
+$k$ & Leading digits & $k$ & Leading digits & $k$ & Leading digits \\
+\midrule
+$2684$ & $1{,}263{,}139{,}435{,}202$ & $4122$ & $5{,}729{,}523{,}894{,}395$ & $4632$ & $1{,}929{,}592{,}837{,}701$ \\
+$\mathbf{2685}^\star$ & $\mathbf{1{,}263{,}166{,}561{,}912}$ & $\mathbf{4123}^\star$ & $\mathbf{5{,}730{,}612{,}851{,}522}$ & $\mathbf{4633}$ & $\mathbf{1{,}929{,}632{,}526{,}724}$ \\
+$2686$ & $1{,}262{,}771{,}894{,}881$ & $4124$ & $5{,}729{,}913{,}827{,}866$ & $4634$ & $1{,}929{,}409{,}972{,}782$ \\
+\midrule
+$2719$ & $1{,}196{,}559{,}035{,}214$ & $4158$ & $5{,}426{,}384{,}946{,}788$ & $4648$ & $1{,}918{,}338{,}138{,}963$ \\
+$\mathbf{2720}$ & $\mathbf{1{,}196{,}491{,}933{,}063}$ & $\mathbf{4159}$ & $\mathbf{5{,}425{,}976{,}019{,}881}$ & $\mathbf{4649}$ & $\mathbf{1{,}918{,}247{,}229{,}034}$ \\
+$2721$ & $1{,}196{,}548{,}534{,}682$ & $4160$ & $5{,}426{,}305{,}837{,}905$ & $4650$ & $1{,}918{,}388{,}969{,}683$ \\
+\midrule
+$2730$ & $1{,}199{,}018{,}292{,}023$ & $4175$ & $5{,}468{,}557{,}911{,}619$ & $4689$ & $2{,}062{,}284{,}236{,}362$ \\
+$\mathbf{2731}$ & $\mathbf{1{,}199{,}034{,}712{,}382}$ & $\mathbf{4176}$ & $\mathbf{5{,}469{,}371{,}638{,}898}$ & $\mathbf{4690}^\star$ & $\mathbf{2{,}062{,}699{,}477{,}816}$ \\
+$2732$ & $1{,}198{,}893{,}861{,}025$ & $4177$ & $5{,}469{,}290{,}546{,}325$ & $4691$ & $2{,}062{,}457{,}955{,}946$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact leading decimal digits around the strict local maxima and interior strict local minimum of $G_{\mathrm{clq}}^*$, $G_{\mathrm{ST}}^*$, and $G_{\mathrm{bip}}^*$ (bold rows indicate strict local extrema; $\star$ marks the unique global maximum of each polynomial).}
+\label{tab:witnesses}
+\end{table}
+
+% =============================================================================
+\section{Pure-Kernel Lean~4 Formalization of Conjectures~2.9 and~3.10}
+\label{sec:lean}
+% =============================================================================
+
+To eliminate any reliance on unverified software or floating-point arithmetic, we formalized both Theorem~\ref{thm:clq} (disproof of Conjecture~2.9) and Proposition~\ref{prop:introots} (disproof of Conjecture~3.10 and exact integer-root characterization) end-to-end in Lean~4 (pinned toolchain \texttt{leanprover/lean4:v4.35.0}) in the single self-contained file \texttt{lean/TotalDomDisproof.lean} ($3{,}428$ lines, zero external packages / no Mathlib), archived together with \texttt{lean-toolchain}, \texttt{lakefile.toml}, and \texttt{scripts/verify\_all.py} in the companion repository \url{https://github.com/tonybolivar/total-domination-polynomials}. The file builds in $\approx 10$ seconds via \texttt{lake build} and establishes:
+\begin{quote}\small\ttfamily
+\noindent theorem connected\_counterexample\_AlikhaniJafariConjecture2\_9 :\\
+\hspace*{2em}$\exists$ (n : Nat) (G : SimpleGraph (Fin n)) (\_ : DecidableRel G.adj),\\
+\hspace*{3em}IsConnected G $\land$ NoIsolated G $\land$ $\neg$ IsUnimodal (totalDomCoeff G) n\\[4pt]
+theorem not\_AlikhaniJafariConjecture2\_9 : $\neg$ AlikhaniJafariConjecture2\_9\\[4pt]
+theorem every\_neg\_int\_le\_neg2\_is\_totalDom\_root (r : Nat) (hr : 2 $\le$ r) :\\
+\hspace*{2em}$\exists$ (n : Nat) (G : SimpleGraph (Fin n)) (\_ : DecidableRel G.adj),\\
+\hspace*{3em}IsConnected G $\land$ IsBipartite G $\land$ NoIsolated G $\land$\\
+\hspace*{3em}polyEvalInt (totalDomCoeff G) n (-(r : Int)) = 0\\[4pt]
+theorem not\_AlikhaniJafariConjecture3\_10 : $\neg$ AlikhaniJafariConjecture3\_10\\[4pt]
+theorem integer\_root\_totalDom\_iff (r : Int) :\\
+\hspace*{2em}($\exists$ (n : Nat) (G : SimpleGraph (Fin n)) (\_ : DecidableRel G.adj),\\
+\hspace*{3em}IsConnected G $\land$ IsBipartite G $\land$ NoIsolated G $\land$\\
+\hspace*{3em}polyEvalInt (totalDomCoeff G) n r = 0) $\leftrightarrow$ r $\le$ 0
+\end{quote}
+
+\paragraph{Transparent definitions and axiom footprint.}
+We define \texttt{SimpleGraph}, \texttt{NoIsolated}, \texttt{IsConnected}, \texttt{IsBipartite}, open-neighborhood \texttt{IsTotalDom} ($\forall v,\,\exists u,\, G.\mathrm{adj}\, v\, u \land S\, u = \mathrm{true}$), the canonical duplicate-free enumeration \texttt{allBoolFns n} of all $2^n$ subsets of $\mathrm{Fin}\, n$ (proved complete and duplicate-free via \texttt{mem\_allBoolFns} and \texttt{nodup\_allBoolFns}), exact coefficient counts \texttt{totalDomCoeff G k}, \texttt{IsUnimodal}, \texttt{polyEvalInt}, \texttt{AlikhaniJafariConjecture2\_9}, and \texttt{AlikhaniJafariConjecture3\_10} directly in core Lean~4. Running \texttt{\#print axioms} confirms that all five final theorems depend \emph{exclusively} on Lean's three standard foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}---with zero \texttt{sorry}, zero custom axioms, and zero \texttt{native\_decide} / \texttt{Lean.ofReduceBool}.
+
+\paragraph{Proof architecture (pure-kernel Kronecker substitution and algebraic factorization).}
+\begin{enumerate}[label=\arabic*., leftmargin=*, itemsep=2pt]
+  \item \emph{Concrete graph encoding:} The vertex set of $G_{\mathrm{clq}}^*$ is represented explicitly via the non-dependent type $V_{\mathrm{clq}} := \mathrm{Fin}\, 4 \oplus (\mathrm{Fin}\, 119 \times \mathrm{Fin}\, 23) \oplus \mathrm{Fin}\, 119 \oplus (\mathrm{Fin}\, 276 \times \mathrm{Fin}\, 8)$ equipped with an explicit bijection \texttt{equivVClq : Equiv VClq (Fin 5068)}, yielding \texttt{G\_star : SimpleGraph (Fin 5068)} proved symmetric, loopless, connected, and isolate-free.
+  \item \emph{Formal generating-function identity:} By decomposing \texttt{sumFns} across the four vertex layers, proving \texttt{isTotalDom\_assemble\_iff} and combinatorial double-counting \texttt{fullPairsCount\_eq}, we formally prove \texttt{polyEval\_G\_star\_eq\_evalClq}:
+  \[
+    \forall x \in \N, \qquad \operatorname{polyEval}(\mathrm{totalDomCoeff}\; G_{\mathrm{star}},\, 5068,\, x) \;=\; \mathrm{evalClq}(x).
+  \]
+  \item \emph{Pure-kernel Kronecker coefficient extraction:} Since $d_t(G_{\mathrm{star}}, k) \le 2^{5068} < B := 2^{5070}$ for every $k \le 5068$, the base-$B$ extraction theorem \texttt{coeff\_eq\_polyEval\_div\_mod} gives $d_t(G_{\mathrm{star}}, k) = \lfloor \mathrm{evalClq}(B) / B^k \rfloor \bmod B$. Evaluating \texttt{evalClq(B)} and extracting $k \in \{2685, 2720, 2731\}$ using structurally recursive binary exponentiation \texttt{powBin} reduces strictly to kernel-accelerated GMP \texttt{Nat.mul}, \texttt{Nat.div}, and \texttt{Nat.mod}, allowing \texttt{checkDipKronecker\_eq\_true : checkDipKronecker = true := by decide} to execute directly inside Lean's kernel in $\approx 5$ seconds.
+  \item \emph{Symbolic $S(K_r)$ factorization over $\Z$:} For every $r \ge 2$, we define \texttt{G\_SK r} on $\mathrm{Fin}(r + \binom{r}{2})$, prove \texttt{polyEval\_G\_SK} ($D_t(S(K_r), x) = (r x^{r-1} + x^r) \cdot D(B \to A; x)$) by bipartite splitting, extract exact coefficients via \texttt{coeff\_eq\_of\_polyEval\_eq}, and evaluate over $\Z$ at $x = -r$ to obtain \texttt{G\_SK\_root\_neg}, \texttt{not\_AlikhaniJafariConjecture3\_10} (at $r = 4$), and (combined with $P_4$ for $r \in \{0, -1\}$ and positivity for $r > 0$) \texttt{integer\_root\_totalDom\_iff}.
+\end{enumerate}
+
+% =============================================================================
+\section{Arbitrarily Many Arbitrarily Deep Peaks (Theorem~\ref{thm:multipeak})}
+\label{sec:multipeak}
+% =============================================================================
+
+We next prove from first principles---without local limit theorems or external black boxes---that connected bipartite total domination polynomials can exhibit arbitrarily many arbitrarily deep peaks.
+
+\begin{lemma}[Self-Contained Hoeffding MGF Bound]
+\label{lem:hoeffding}
+Let $Y$ be a real-valued random variable supported on $[a, b]$ ($a \le b$). Then for every $\lambda \in \R$,
+\[
+  \E\bigl[e^{\lambda(Y - \E[Y])}\bigr] \;\le\; \exp\Bigl(\frac{\lambda^2 (b - a)^2}{8}\Bigr).
+\]
+\end{lemma}
+
+\begin{proof}
+Let $\psi(\lambda) := \ln \E[e^{\lambda Y}]$. Differentiating twice under the finite expectation gives $\psi(0) = 0$, $\psi'(0) = \E[Y]$, and $\psi''(\lambda) = \Var_\lambda(Y)$, the variance under the tilted law $\Prob_\lambda(Y = y) \propto e^{\lambda y}\Prob(Y = y)$ supported on $[a, b]$. Since $|Y - \frac{a+b}{2}| \le \frac{b-a}{2}$ almost surely, $\Var_\lambda(Y) \le \E_\lambda[(Y - \frac{a+b}{2})^2] \le (b-a)^2/4$. Taylor's theorem with Lagrange remainder gives $\psi(\lambda) \le \lambda \E[Y] + \lambda^2 (b-a)^2/8$; exponentiating completes the proof.
+\end{proof}
+
+\begin{lemma}[Conditional Binomial Moments]
+\label{lem:condbin}
+Let $M \ge 1$ and $Y \sim \mathrm{Bin}(M, 1/2)$. Let $Y_{\ge 1}$ denote $Y$ conditioned on $Y \ge 1$ (generating polynomial $(1+x)^M - 1$), and $Y_{< M}$ denote $Y$ conditioned on $Y < M$ (generating polynomial $(1+x)^M - x^M$). Then
+\[
+  \E[Y_{\ge 1}] = \frac{M}{2} + \frac{M}{2(2^M - 1)}, \qquad
+  \E[Y_{< M}] = \frac{M}{2} - \frac{M}{2(2^M - 1)}, \qquad
+  \Var(Y_{\ge 1}) = \Var(Y_{< M}) \le \frac{M}{4}.
+\]
+Moreover, $\cosh(u) \le e^{u^2/2}$ for all $u \in \R$.
+\end{lemma}
+
+\begin{proof}
+The means follow from $\sum_{k=1}^M k\binom{M}{k} = M 2^{M-1}$ and symmetry $Y \mapsto M - Y$. For variance,
+\[
+  \Var(Y_{\ge 1}) \;\le\; \E\bigl[(Y - M/2)^2 \mid Y \ge 1\bigr] \;=\; \frac{\Var(Y) - 2^{-M}(M/2)^2}{1 - 2^{-M}} \;=\; \frac{M}{4}\cdot\frac{1 - M 2^{-M}}{1 - 2^{-M}} \;\le\; \frac{M}{4},
+\]
+as $M 2^{-M} \ge 2^{-M}$ for $M \ge 1$; symmetry gives $\Var(Y_{< M}) \le M/4$. Finally, $(2k)! \ge 2^k k!$ implies $\cosh(u) = \sum_{k=0}^\infty \frac{u^{2k}}{(2k)!} \le \sum_{k=0}^\infty \frac{u^{2k}}{2^k k!} = e^{u^2/2}$.
+\end{proof}
+
+\begin{theorem}[Arbitrarily Many Arbitrarily Deep Peaks for Connected Bipartite Graphs]
+\label{thm:multipeak}
+For every integer $K \ge 2$ and every real $\rho > 1$, there exists an explicit finite, simple, undirected, connected bipartite graph $G$ with $\delta(G) = 1$ and integers $0 < k_0^* < v_0 < k_1^* < v_1 < \dots < v_{K-2} < k_{K-1}^* < |V(G)|$ such that
+\[
+  \min\bigl(d_t(G, k_L^*),\, d_t(G, k_{L+1}^*)\bigr) \;>\; \rho \cdot d_t(G, v_L) \;>\; 0 \qquad \forall L \in \{0, 1, \dots, K - 2\}.
+\]
+In particular, $D_t(G, x)$ possesses at least $K$ interior local maxima (mode plateaus) strictly separated by $K - 1$ valleys of depth ratio exceeding $\rho$.
+\end{theorem}
+
+\begin{proof}
+Fix $K \ge 2$ and $\rho > 1$. Let $s \ge 13 K + 3$ (so $s \ge 29$) be a sufficiently large integer to be chosen below, and set
+\[
+  r := 2^s, \qquad \delta := (1 - 2^{-s})^{2^s}, \qquad m := 4 K (rs)^2 = 4 K s^2 4^s.
+\]
+Note that $m \ge 8 \cdot 29^2 \cdot 4^{29} > 10^{21}$ and $K < m/4$. For $L = 0, \dots, K - 1$, set $A_L := \lfloor L m \log_2(1 + \delta) \rfloor$ ($A_0 = 0$) and $a_q := A_q - A_{q-1}$ ($1 \le q \le K-1$).
+
+\smallskip\noindent\textbf{Step 1 (Parameter bounds).}
+By AM--GM, $(1 - 1/n)^n$ increases strictly for $n \ge 2$, while $1 - y < e^{-y}$ ($y > 0$). Thus $\frac{1}{4} = (1 - \frac{1}{2})^2 < \delta < e^{-1} < 0.37$. Since $5^{10} > 2^3 \cdot 4^{10}$ and $137^{100} < 2^{46} \cdot 100^{100}$, we have $0.30 < \log_2(1 + \delta) < 0.46$, so $a_q \in (0.29 m, 0.47 m)$ and $a_q \ge 10^5$ for all $q$.
+
+Let $G := G_{\mathrm{tower}}^{(K)}(a_1, \dots, a_{K-1}; m, r, s)$ (Definition~\ref{def:tower}). By Lemma~\ref{lem:tower}, $D_t(G, x) = \sum_{L=0}^{K-1} F_L(x)$ where $F_L(x) := D(B \to A; x)\, w_L(x)\, P(x)^{Lm}\, Q(x)^{(K-1-L)m}$ and $D(B \to A; x) = x^{(K-1)mr} \prod_{q=1}^{K-1}((1+x)^{M_q} - 1)^{a_q}$ with $M_q := (K-q)m \ge m$. Each $F_L$ defines a probability law $\Prob_L(Z = k) := ([x^k]F_L(x))/F_L(1)$ of a sum of independent random variables, with mean $\mu_L$ and variance $\sigma_L^2$.
+
+\smallskip\noindent\textbf{Step 2 (Matched weights).}
+Since $Q(1) = 2^{rs}$ and $P(1) = 2^{rs}(1 + \delta)$, we have $F_L(1) = D(B \to A; 1) 2^{(K-1)mrs} W_L$, where $W_{K-1} = 2^{(K-1)m\log_2(1+\delta)}$ and $W_L = (1 - 2^{-a_{L+1}}) 2^{A_{K-1} - A_L + L m \log_2(1+\delta)}$ for $0 \le L \le K - 2$. Floor bracketing gives $A_{K-1} - A_L + Lm\log_2(1+\delta) \in ((K-1)m\log_2(1+\delta) - 1,\, (K-1)m\log_2(1+\delta) + 1)$, and $1 - 2^{-a_{L+1}} \in (\frac{1}{2}, 1)$. Thus $\frac{1}{4} W_{K-1} \le W_L \le 2 W_{K-1}$, whence $F_j(1)/F_L(1) \le 8$ for all $j, L$.
+
+\smallskip\noindent\textbf{Step 3 (Linear mean separation).}
+Let $\mu_B, \mu(w_L), \mu_Q, \mu_P$ denote the component means. By Lemma~\ref{lem:condbin}, for $0 \le L \le K-2$ we have $\mu(w_L) = \frac{A_{K-1} + A_L}{2} - \epsilon_{w, L}$ with $\epsilon_{w, L} := \frac{a_{L+1}}{2(2^{a_{L+1}}-1)} \in (0, \frac{1}{2}]$, while $\mu(w_{K-1}) = A_{K-1}$; hence $\mu(w_{L+1}) - \mu(w_L) > 0$ for every $0 \le L \le K - 2$. For the gadgets, $\mu_Q = 1 + \frac{rs}{2}$ and $R(x) := ((1+x)^s - 1)^r$ has $\mu_R = \frac{rs}{2} + \frac{s 2^s}{2(2^s - 1)} > \frac{rs}{2} + \frac{s}{2}$, so $\mu_R - \mu_Q > \frac{s}{2} - 1$. Since $P = Q + R$ with $R(1)/Q(1) = \delta > 1/4$,
+\[
+  \mu_P - \mu_Q \;=\; \frac{\delta}{1+\delta}(\mu_R - \mu_Q) \;>\; \frac{1/4}{5/4}\Bigl(\frac{s}{2} - 1\Bigr) \;=\; \frac{s - 2}{10},
+\]
+and therefore $\mu_{L+1} - \mu_L > \frac{s - 2}{10} m$ for all $0 \le L \le K - 2$.
+
+\smallskip\noindent\textbf{Step 4 (Uniform variance and MGF bounds).}
+Set $N_B := \sum_{q=1}^{K-1} a_q M_q$ and $V := \frac{N_B}{4} + \frac{A_{K-1}}{4} + \frac{(K-1)m(rs)^2}{4}$. Using $a_q < 0.47 m$, $\sum_{q=1}^{K-1}(K-q) < K^2/2$, $A_{K-1} < 0.47 Km$, and $(rs)^2 = m/(4K)$ gives $\frac{1}{4} m(rs)^2 < V < (0.05875 + 0.001 + 0.015625) K^2 m^2 < 0.08 K^2 m^2$, so $\sqrt{V} < 0.3 K m$. Since $P(x)$ is supported on $[1, rs + 1]$ (width $rs$), Popoviciu's inequality and Lemma~\ref{lem:condbin} yield $\sigma_L^2 \le V$ for all $L$.
+
+For any $\lambda \in \R$ and $j \in \{0, \dots, K-1\}$, we bound $e^{-\lambda \mu_j} F_j(e^\lambda)/F_j(1)$:
+\begin{enumerate}[label=(\alph*), leftmargin=*, itemsep=2pt]
+  \item For $D(B \to A)$, $\mu_B = (K-1)mr + \frac{N_B}{2} + \epsilon_B$ with $0 \le \epsilon_B \le \frac{N_B}{2(2^m - 1)}$. Since $K < m/4$ and $m > 10^{21}$, we have $N_B < K^2 m^2 < m^4/16 < 2(2^m - 1)$ (so $\epsilon_B < 1$) and $A_{K-1} 2^{-m} < Km 2^{-m} < m^2 2^{-m} < 1/4$, hence $\prod_{q=1}^{K-1}(1 - 2^{-M_q})^{-a_q} \le (1 - 2^{-m})^{-A_{K-1}} \le \exp(2 A_{K-1} 2^{-m}) < 2$. Combining this with $(1 + e^\lambda)^{M_q} - 1 < 2^{M_q} e^{\lambda M_q/2 + \lambda^2 M_q/8}$ (Lemma~\ref{lem:condbin}) gives
+  \[
+    e^{-\lambda \mu_B}\,\frac{D(B \to A; e^\lambda)}{D(B \to A; 1)} \;\le\; 2 \exp\Bigl(|\lambda| + \frac{\lambda^2 N_B}{8}\Bigr).
+  \]
+  \item For $w_j$ ($j \le K-2$, writing $b_j := A_{K-1} - A_j$), $w_j(1) > \frac{1}{2} 2^{b_j}$, $w_j(e^\lambda) < 2^{b_j} e^{\lambda(A_j + b_j/2) + \lambda^2 b_j/8}$, and $0 < \epsilon_{w, j} \le \frac{1}{2}$, yielding $e^{-\lambda \mu(w_j)} w_j(e^\lambda)/w_j(1) \le 2\exp(\frac{|\lambda|}{2} + \frac{\lambda^2 A_{K-1}}{8})$ (trivially valid also for $j = K-1$).
+  \item Applying Lemma~\ref{lem:hoeffding} to $P$ (width $rs$) and Lemma~\ref{lem:condbin} to $Q(x) = x(1+x)^{rs}$ yields
+  \[
+    e^{-\lambda(jm\mu_P + (K-1-j)m\mu_Q)} \frac{P(e^\lambda)^{jm} Q(e^\lambda)^{(K-1-j)m}}{P(1)^{jm} Q(1)^{(K-1-j)m}} \;\le\; \exp\Bigl(\frac{\lambda^2(K-1)m(rs)^2}{8}\Bigr).
+  \]
+\end{enumerate}
+Multiplying (a)--(c) gives, for all $j \in \{0, \dots, K-1\}$ and all $\lambda \in \R$,
+\begin{equation}
+\label{eq:mgf}
+  e^{-\lambda \mu_j}\,\frac{F_j(e^\lambda)}{F_j(1)} \;\le\; 4 \exp\Bigl(\frac{3}{2}|\lambda| + \frac{\lambda^2}{2} V\Bigr).
+\end{equation}
+
+\smallskip\noindent\textbf{Step 5 (Peaks, interlacing, and valleys).}
+For each $L$, Chebyshev's inequality gives $\Prob_L(|Z - \mu_L| \le 2\sqrt{V}) \ge 3/4$. Because $[\mu_L - 2\sqrt{V}, \mu_L + 2\sqrt{V}]$ contains fewer than $4.5\sqrt{V}$ integers, pigeonhole produces $k_L^* \in [\mu_L - 2\sqrt{V}, \mu_L + 2\sqrt{V}]$ with
+\[
+  d_t(G, k_L^*) \;\ge\; [x^{k_L^*}] F_L(x) \;\ge\; \frac{F_L(1)}{6\sqrt{V}} \;>\; \frac{F_L(1)}{2Km}.
+\]
+For $0 \le L \le K - 2$, set $v_L := \lfloor (\mu_L + \mu_{L+1})/2 \rfloor$. Since $s \ge 13K + 3$ and $\sqrt{V} < 0.3 Km$, we get $v_L - k_L^* > (\frac{13K+1}{20} - 0.6 K)m - 1 = (0.05K + 0.05)m - 1 > 0$ and similarly $k_{L+1}^* - v_L > 0$, giving $0 < k_0^* < v_0 < k_1^* < \dots < v_{K-2} < k_{K-1}^* < |V(G)|$. Since total dominating sets form an upset and $\gamma_t(G) \le \mu_0 < v_L < \mu_{K-1} \le |V(G)|$, we have $d_t(G, v_L) \ge 1$.
+
+For every $L$ and $j$, $|v_L - \mu_j| > \frac{s-2}{20}m - 1 > \frac{s-3}{20}m =: d_0$. Setting $\lambda := \sgn(v_L - \mu_j)\frac{d_0}{V}$ gives $|\lambda| < \frac{1}{5 s 4^s} < 10^{-5}$ (so $4 e^{3|\lambda|/2} < 5$) and, via Markov's inequality on \eqref{eq:mgf},
+\[
+  [x^{v_L}] F_j(x) \;\le\; e^{-\lambda v_L} F_j(e^\lambda) \;<\; 5 F_j(1)\exp\Bigl(-\frac{d_0^2}{2V}\Bigr) \;<\; 5 F_j(1)\exp\Bigl(-\frac{(s - 3)^2}{64 K^2}\Bigr).
+\]
+Summing over $j = 0, \dots, K - 1$ and using $F_j(1) \le 8\min(F_L(1), F_{L+1}(1))$ gives
+\[
+  \frac{\min\bigl(d_t(G, k_L^*),\, d_t(G, k_{L+1}^*)\bigr)}{d_t(G, v_L)} \;>\; \frac{1}{80 K^2 m}\exp\Bigl(\frac{(s-3)^2}{64 K^2}\Bigr) \;=\; \frac{1}{320 K^3 s^2 4^s}\exp\Bigl(\frac{(s-3)^2}{64 K^2}\Bigr).
+\]
+The right-hand side diverges as $s \to \infty$ (quadratic vs.\ linear exponent in $s$), so choosing $s \ge 13K + 3$ sufficiently large makes every ratio exceed $\rho$. Finally, because $d_t(G, 0) = 0 < d_t(G, k_0^*)$ and $d_t(G, |V(G)|) = 1 < \frac{F_{K-1}(1)}{2Km} < d_t(G, k_{K-1}^*)$, maximizing $d_t(G, k)$ over each of the $K$ intervals $[0, v_0], [v_0, v_1], \dots, [v_{K-2}, |V(G)|]$ yields $K$ interior local maxima (mode plateaus) strictly separated by $K - 1$ valleys of depth ratio $> \rho$.
+\end{proof}
+
+% =============================================================================
+\section{Bounded-Degree Connected Bipartite Failure (\texorpdfstring{$\Delta(G) \le 20$}{Delta <= 20})}
+\label{sec:bounded}
+% =============================================================================
+
+In Theorems~\ref{thm:clq}--\ref{thm:multipeak}, either $\Delta(G) = 25$ (fixed dip) or $\Delta(G)$ grows with $\rho$ and $K$. Replacing the global hub by local $P_4$-handles and the complete hypergraph by a union of random $7$-matchings yields arbitrarily deep non-unimodality at uniformly bounded maximum degree $\Delta(G) \le 20$.
+
+\begin{theorem}[Bounded-Degree Connected Bipartite Failure, $\Delta(G) \le 20$]
+\label{thm:bounded}
+For every real $\rho > 1$, there exists a finite, connected, simple bipartite graph $G$ with $\delta(G) = 1$ and maximum degree $\Delta(G) \le 20$ whose total domination polynomial $D_t(G, x)$ is non-unimodal with peak-to-valley ratio exceeding $\rho$.
+\end{theorem}
+
+\begin{proof}
+Fix $c = 7$, $b = 2$, $r = 3$, $d = 3$, and set
+\[
+  Q(x) := x(1+x)^9, \qquad P(x) := x(1+x)^9 + \bigl((1+x)^3 - 1\bigr)^3, \qquad R_{\mathrm{gad}}(x) := x^3(1+x)^{14}.
+\]
+At $x = 1$, $Q(1) = 512$, $P(1) = 512 + 343 = 855$, $\lambda_1 := 855/512$, and $R_{\mathrm{gad}}(1) = 2^{14}$. Define $\alpha^* := \frac{2\ln 2}{\ln(855/512)}$. Exact integer exponentiation ($855^{18} < 2^{14}\cdot 512^{18}$ and $2^{14}\cdot 512^{19} < 855^{19}$) verifies $\frac{18}{7} < \alpha^* < \frac{19}{7}$ ($\alpha^* \approx 2.703504$).
+
+\smallskip\noindent\textbf{Step 1 (Random $7$-matching hypergraph and $P_4$-handle graph $G_{\mathrm{BD}}(\mathcal{H})$).}
+For any integer $g$ divisible by $7$, set $m := \lfloor \alpha^* g \rfloor = 18(g/7) + m'$ with $0 \le m' < g/7$ (for large $g$). Form a random $7$-uniform multihypergraph $\mathcal{H} = ([g], E(\mathcal{H}))$ with $m$ hyperedges by taking $18$ independent uniform random partitions of $[g]$ into $g/7$ disjoint $7$-subsets, plus $m'$ disjoint $7$-subsets from a $19$-th independent uniform random partition. Every $i \in [g]$ lies in $18$ or $19$ hyperedges.
+
+Construct the simple bipartite graph $G_{\mathrm{BD}}(\mathcal{H}) = (L, R; E)$ as follows:
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Clusters \& $P_4$-handles:} $A = C_1 \sqcup \dots \sqcup C_g \subseteq L$ with $|C_i| = 2$. For each $i \in [g]$, add a $4$-vertex path $\beta_{i,1} - \alpha_{i,1} - \alpha_{i,2} - \beta_{i,2}$ ($\beta_{i,1}, \alpha_{i,2} \in L$; $\alpha_{i,1}, \beta_{i,2} \in R$) and connect $\alpha_{i,1}$ to both vertices of $C_i$.
+  \item \emph{Hyperedge Star-Tree gadgets:} For each hyperedge $e \in E(\mathcal{H})$ (giving parallel hyperedges separate private gadget vertices so $G_{\mathrm{BD}}(\mathcal{H})$ is always \emph{simple}), add $y_e \in L$, $14$ checkers $b_{e, u} \in R$ ($u \in \bigcup_{i \in e} C_i$) with $N(b_{e, u}) = \{u, y_e\}$, $3$ star centers $v_{e, 1}, v_{e, 2}, v_{e, 3} \in R$ adjacent to $y_e$, and $3$ leaves $w_{e, j, 1}, w_{e, j, 2}, w_{e, j, 3} \in L$ attached to each $v_{e, j}$.
+\end{itemize}
+Degree audit: every $u \in C_i$ has degree $\le 19 + 1 = 20$; $\deg(y_e) = 17$; $\deg(\alpha_{i,1}) = \deg(v_{e, j}) = 4$; $\deg(b_{e, u}) = \deg(\alpha_{i,2}) = 2$; all leaves have degree $1$. Thus $\delta = 1$ and $\Delta(G_{\mathrm{BD}}(\mathcal{H})) \le 20$ deterministically.
+
+\smallskip\noindent\textbf{Step 2 (Exact polynomial).}
+By bipartite factorization: in $R \to L$, leaves $\beta_{i,1}$ force $\alpha_{i,1} \in S_R$ (dominating $\beta_{i,1}, \alpha_{i,2}, C_i$) and leaves $w_{e, j, 1}$ force $v_{e, j} \in S_R$ (dominating $w_{e, j, \ell}$ and $y_e$), leaving all $\beta_{i,2}$ and $b_{e, u}$ free, so $D(R \to L; x) = x^{g+3m}(1+x)^{g+14m}$. In $L \to R$, leaves $\beta_{i,2}$ force $\alpha_{i,2} \in S_L$ (dominating $\alpha_{i,1}, \beta_{i,2}$), leaving all $\beta_{i,1}$ free ($x^g(1+x)^g$) with no subtraction term. Writing $X_{\mathcal{H}}(K) := \#\{e \in E(\mathcal{H}) : e \subseteq K\}$,
+\[
+  D_t\bigl(G_{\mathrm{BD}}(\mathcal{H}),\, x\bigr) \;=\; \bigl(x^2(1+x)^2\bigr)^g R_{\mathrm{gad}}(x)^m \sum_{K \subseteq [g]} x^{2|K|}(1+2x)^{g - |K|} P(x)^{X_{\mathcal{H}}(K)} Q(x)^{m - X_{\mathcal{H}}(K)}.
+\]
+
+\smallskip\noindent\textbf{Step 3 (Deterministic peak lower bounds).}
+Set $M_0 := 4^g R_{\mathrm{gad}}(1)^m Q(1)^m$, $\mu_{\mathrm{mid}} := 4621/100 = 46.21$, and $K_{\mathrm{mid}} := \lfloor \mu_{\mathrm{mid}} g \rfloor$.
+\begin{itemize}[leftmargin=*, itemsep=2pt]
+  \item \emph{Left mode:} Since $P(x) \ge Q(x)$ coefficient-wise, $D_t(G_{\mathrm{BD}}(\mathcal{H}), x) \ge x^{2g+4m}(1+x)^{4g+23m} =: F_L^{\mathrm{det}}(x)$, which has total mass $M_0 2^{2g}$, mean $(4 + \frac{31}{2}\alpha^*) g + O(1) < 45.9044\, g + O(1) < K_{\mathrm{mid}} - 0.30\, g$, and variance $O(g)$. Chebyshev + pigeonhole yield $K_1 < K_{\mathrm{mid}}$ with $d_t(G_{\mathrm{BD}}(\mathcal{H}), K_1) \ge \Omega(g^{-1/2} M_0 2^{2g})$.
+  \item \emph{Right mode:} Retaining $K = [g]$ ($X_{\mathcal{H}}([g]) = m$ deterministically) gives $F_R^{\mathrm{det}}(x) := x^{4g}(1+x)^{2g} R_{\mathrm{gad}}(x)^m P(x)^m$, with total mass $M_0 \lambda_1^{\lfloor \alpha^* g \rfloor} > \lambda_1^{-1} M_0 2^{2g}$, exact component mean $\mu_P = 4580/855$ and $\mu_{R_{\mathrm{gad}}} = 10$, hence total mean $(5 + \alpha^*(10 + 4580/855))g + O(1) > 46.5169\, g - O(1) > K_{\mathrm{mid}} + 0.30\, g$, and variance $O(g)$. Chebyshev + pigeonhole yield $K_2 > K_{\mathrm{mid}}$ with $d_t(G_{\mathrm{BD}}(\mathcal{H}), K_2) \ge \Omega(g^{-1/2} M_0 2^{2g})$.
+\end{itemize}
+
+\smallskip\noindent\textbf{Step 4 (Hypergeometric upper bound \& exact rational continuum certificate).}
+Fix $K \subseteq [g]$ with $|K| = k = pg$ and any $x > 0$, so $\lambda(x) := P(x)/Q(x) > 1$. For a single uniform random partial $7$-matching $B_1, \dots, B_N$ ($N \le g/7$), let $I_t := \mathbf{1}_{B_t \subseteq K}$ and $Y := \sum_{t=1}^N I_t$. Expanding $\lambda(x)^Y = \sum_{J \subseteq [N]} (\lambda(x) - 1)^{|J|} \prod_{t \in J} I_t$ and observing that for $|J| = j$,
+\[
+  \E\Bigl[\prod_{t \in J} I_t\Bigr] \;=\; \prod_{i=0}^{7j - 1} \frac{k - i}{g - i} \;\le\; \Bigl(\frac{k}{g}\Bigr)^{7j} \;=\; p^{7j}
+\]
+(which holds trivially when $7j > k$), summing over $J \subseteq [N]$ gives $\E[\lambda(x)^Y] \le (1 + (\lambda(x) - 1) p^7)^N$. Multiplying across the $18$ independent full matchings and $1$ partial matching yields $\E_{\mathcal{H}}[\lambda(x)^{X_{\mathcal{H}}(K)}] \le (1 + (\lambda(x) - 1)p^7)^m$.
+
+For each $k \in \{0, \dots, g\}$ ($p = k/g$) and $x_k \in \{\frac{51}{50}, 1, \frac{49}{50}\}$, Markov's inequality on the $k$-layer together with $\binom{g}{k} \le e^{g H(p)}$ (where $H(p) := -p\ln p - (1-p)\ln(1-p)$) and absorbing $|m - \alpha^* g| \le 1$, $|K_{\mathrm{mid}} - \mu_{\mathrm{mid}} g| \le 1$ into an absolute constant $C_0$ gives
+\[
+  \E_{\mathcal{H}}\bigl[d_t(G_{\mathrm{BD}}(\mathcal{H}), K_{\mathrm{mid}})\bigr] \;\le\; C_0 M_0 \sum_{k=0}^{g} \exp\Bigl(g \min_{x \in \{\frac{51}{50}, 1, \frac{49}{50}\}} \phi_{\mathrm{up}}(k/g, x)\Bigr),
+\]
+where
+\begin{align*}
+  \phi_{\mathrm{up}}(p, x) :=\; &H(p) + 2p\ln x + (1-p)\ln(1+2x) + \ln\frac{x^2(1+x)^2}{4} - \mu_{\mathrm{mid}}\ln x\\
+  &+ \alpha^*\Bigl(\ln\frac{Q(x)R_{\mathrm{gad}}(x)}{Q(1)R_{\mathrm{gad}}(1)} + \ln\bigl(1 + (\lambda(x)-1)p^7\bigr)\Bigr).
+\end{align*}
+Using exact rational (\texttt{Fraction}) adaptive-bisection interval arithmetic with rigorous $\operatorname{atanh}$-series logarithm bounds (detailed in full in Appendix~\ref{app:certificate}; $153$ exact dyadic subintervals tiling $[0, 1]$, zero floats, verified in \texttt{verify\_all.py} in $< 2$ seconds), we certify
+\[
+  \forall p \in [0, 1], \qquad \min_{x \in \{\frac{51}{50},\, 1,\, \frac{49}{50}\}} \phi_{\mathrm{up}}(p, x) - 2\ln 2 \;\le\; -\frac{1}{1000}.
+\]
+Hence $\E_{\mathcal{H}}[d_t(G_{\mathrm{BD}}(\mathcal{H}), K_{\mathrm{mid}})] \le C_0 (g + 1) M_0 2^{2g} e^{-g/1000}$.
+
+\smallskip\noindent\textbf{Step 5 (Markov and connectedness).}
+By Markov's inequality, $d_t(G_{\mathrm{BD}}(\mathcal{H}), K_{\mathrm{mid}}) \le 2 C_0 (g + 1) M_0 2^{2g} e^{-g/1000}$ holds with probability at least $1/2$. Meanwhile, $\mathcal{H}$ is disconnected only if some nonempty proper subset $S \subset [g]$ of size $7j$ ($1 \le j \le \lfloor g/14 \rfloor$) is a union of $j$ blocks in each of the $18$ independent full matchings. Since $\binom{g}{7j} \ge \binom{g/7}{j}^7$ (choosing $j$ elements independently inside each of $7$ disjoint blocks of size $g/7$), a union bound yields
+\begin{align*}
+  \Prob(\mathcal{H} \text{ disconnected})
+  \;\le\; \sum_{j=1}^{\lfloor g/14 \rfloor} \binom{g}{7j} \left(\frac{\binom{g/7}{j}}{\binom{g}{7j}}\right)^{18}
+  &\;=\; \sum_{j=1}^{\lfloor g/14 \rfloor} \frac{\binom{g/7}{j}^{18}}{\binom{g}{7j}^{17}}\\
+  &\;\le\; \sum_{j=1}^{\lfloor g/14 \rfloor} \binom{g/7}{j}^{-101} \;=\; O\bigl(g^{-101}\bigr) \;\to\; 0.
+\end{align*}
+For sufficiently large $g$ ($7 \mid g$), there exists a realization $\mathcal{H}$ for which $G_{\mathrm{BD}}(\mathcal{H})$ is connected, simple, bipartite, $\delta = 1$, $\Delta \le 20$, and satisfies $\min(d_t(K_1), d_t(K_2))/d_t(K_{\mathrm{mid}}) \ge \Omega(g^{-3/2} e^{g/1000}) > \rho$.
+\end{proof}
+
+% =============================================================================
+\section{Root Structure, Disproof of Conjecture~3.10, and Log-Concavity Failure}
+\label{sec:obstructions}
+% =============================================================================
+
+Two standard avenues for proving unimodality---zero-free sectors / real-rootedness and log-concavity / Lorentzian polynomials---are completely obstructed for $D_t(G, x)$. While Brown and Tufts~\cite{BrownTufts2014} proved complex-plane root density for ordinary domination polynomials $D(H, x)$ via lexicographic blowups $D(H[K_t], x) = D(H, (1+x)^t - 1)$ (and Shao and Zhao~\cite{ShaoZhao2026} established the analogue for connected domination polynomials while posing total domination root closure as open), univariate lexicographic substitution fails for $D_t(G[K_t], x)$~\cite{Dod2016}. The following $6$-line bipartite lift resolves complex-plane root density for $D_t(G, x)$ directly.
+
+\begin{theorem}[Closed-Neighborhood Bipartite Lift and Root Density in $\C$]
+\label{thm:roots}
+For every finite simple graph $H = (V, E)$ on $n \ge 1$ vertices, define the \emph{closed-neighborhood bipartite lift} $\Btilde(H)$ on $(V \times \{0\}) \sqcup (V \times \{1\})$ with edge set $\{\{(u, 0), (v, 1)\} : u \in N_H[v]\}$. Then:
+\begin{enumerate}[label=(\arabic*), leftmargin=*, itemsep=2pt]
+  \item $\Btilde(H)$ is a finite simple bipartite graph of order $2n$ with $\delta(\Btilde(H)) = \delta(H) + 1 \ge 1$, $\Delta(\Btilde(H)) = \Delta(H) + 1$, and $\Btilde(H)$ is connected if and only if $H$ is connected;
+  \item $D_t(\Btilde(H), x) = (D(H, x))^2$ identically;
+  \item The roots of total domination polynomials $D_t(G, x)$---even restricted to \emph{connected bipartite} graphs $G$---are dense in $\C$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Every edge joins $A := V \times \{0\}$ to $B := V \times \{1\}$, and $N_{\Btilde(H)}((u, 0)) = N_H[u] \times \{1\}$ has size $\deg_H(u) + 1 \ge 1$ (and symmetrically for $(v, 1)$). If $H$ is connected, every path $v_0, \dots, v_\ell$ in $H$ lifts to a walk $(v_0, 0) \sim (v_1, 1) \sim (v_1, 0) \sim \dots \sim (v_\ell, 0)$ and every $(v, 1) \sim (v, 0)$, so $\Btilde(H)$ is connected; conversely, projecting walks onto the first coordinate preserves connectivity.
+
+(2) By bipartite factorization, $D_t(\Btilde(H), x) = D(A \to B; x) \cdot D(B \to A; x)$. A subset $X \times \{0\} \subseteq A$ hits $N_{\Btilde(H)}((v, 1)) = N_H[v] \times \{0\}$ for all $v \in V$ iff $N_H[v] \cap X \neq \emptyset$ for all $v \in V$, i.e., iff $X$ is an ordinary dominating set of $H$. Hence $D(A \to B; x) = D(H, x)$, and by symmetry $D(B \to A; x) = D(H, x)$, giving $D_t(\Btilde(H), x) = (D(H, x))^2$.
+
+(3) Brown and Tufts~\cite{BrownTufts2014} proved that the roots of $D(H, x)$ over all finite graphs $H$ are dense in $\C$. Since $D(H_1 \sqcup H_2, x) = D(H_1, x) D(H_2, x)$, every root of $D(H, x)$ is a root of $D(H_i, x)$ for some connected component $H_i$ of $H$; thus ordinary domination roots of connected graphs are dense in $\C$. By (1)--(2), every such root is a root of $D_t(\Btilde(H), x)$ for the connected bipartite graph $\Btilde(H)$.
+\end{proof}
+
+Remarkably, the very same edge-subdivision graph $S(K_r)$ that powers our switch constructions in Families~A and~B2 also immediately refutes Conjecture~3.10 of Alikhani and Jafari~\cite{AlikhaniJafari2016} and pins down the exact set of integer roots of $D_t(G, x)$.
+
+\begin{proposition}[Disproof of Conjecture~3.10 and Exact Integer-Root Set $\Z_{\le 0}$]
+\label{prop:introots}
+For every integer $r \ge 2$, let $S(K_r)$ denote the edge-subdivision graph of $K_r$ on $\binom{r+1}{2} = r + \binom{r}{2}$ vertices (simple, connected, bipartite, with $\delta = 2$ for $r \ge 3$ and $\delta = 1$ for $r = 2$). Then:
+\begin{enumerate}[label=(\arabic*), leftmargin=*, itemsep=2pt]
+  \item $D_t(S(K_r), x)$ is divisible by $x^{r-1}(x + r)$, so $x = -r$ is an integer root of $D_t(S(K_r), x)$. In particular, for $r = 4$, $S(K_4)$ has order $n = 10$ ($|E| = 12$, $\delta = 2$, $\Delta = 3$) and
+  \[
+    D_t(S(K_4), x) \;=\; 12x^5 + 67x^6 + 76x^7 + 39x^8 + 10x^9 + x^{10} \;=\; x^5(x + 4)(x^4 + 6x^3 + 15x^2 + 16x + 3),
+  \]
+  giving $D_t(S(K_4), -4) = 0$ and disproving Conjecture~3.10 of Alikhani and Jafari~\cite{AlikhaniJafari2016}.
+  \item An integer $z \in \Z$ is a root of $D_t(G, x)$ for some finite simple connected bipartite graph $G$ without isolated vertices if and only if $z \le 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) Bipartition $S(K_r) = (A, B; E)$ with $A = V(K_r)$ ($|A| = r$) and $B = E(K_r)$ ($|B| = \binom{r}{2}$), where each $b_{\{i,j\}} \in B$ has open neighborhood $\{i, j\} \subseteq A$. By bipartite factorization, $D_t(S(K_r), x) = D(A \to B; x) \cdot D(B \to A; x)$. A subset $S_A \subseteq A$ intersects every pair $\{i, j\} \in B$ if and only if $|A \setminus S_A| \le 1$, i.e., $|S_A| \in \{r - 1, r\}$. Hence $D(A \to B; x) = r x^{r-1} + x^r = x^{r-1}(x + r)$, which vanishes at $x = -r$. For $r = 4$, edge covers of $K_4$ have generating polynomial $D(B \to A; x) = 3x^2 + 16x^3 + 15x^4 + 6x^5 + x^6$, giving the stated factorization.
+
+(2) Since $d_t(G, k) \ge 0$ for all $k$ and $d_t(G, n) = 1$ (as $V(G)$ is always a TDS when $\delta(G) \ge 1$), we have $D_t(G, z) \ge z^n \ge 1 > 0$ for every integer $z \ge 1$. Conversely, the connected bipartite path $P_4$ has $D_t(P_4, x) = x^2(1 + x)^2$ (roots $0$ and $-1$), and $S(K_r)$ achieves every integer root $z = -r \le -2$ by (1). (Both (1) and (2) are also formally proved in Lean~4 in Section~\ref{sec:lean}.)
+\end{proof}
+
+\begin{remark}[Relation to prior community work on Conjecture~3.10]
+We note that an earlier community submission on MathDB (\texttt{mathdb.com}) independently observed that applying the closed-neighborhood bipartite lift identity $D_t(\Btilde(H), x) = (D(H, x))^2$ of Theorem~\ref{thm:roots} to the $33$-vertex ordinary-domination counterexample (with root $-4$) yields a $66$-vertex counterexample to Conjecture~3.10. Proposition~\ref{prop:introots} requires no ordinary-domination counterexamples: the subdivided complete graph $S(K_4)$ reduces the counterexample order to $n = 10$ ($\delta = 2$) and the family $\{S(K_r)\}_{r \ge 2}$ resolves the entire integer-root spectrum $\Z_{\le 0}$ directly.
+\end{remark}
+
+Finally, unlike ordinary domination polynomials (whose unique smallest log-concavity failure occurs at $n = 9$~\cite{BeatonBrown2022}), log-concavity of $D_t(G, x)$ already fails on a connected graph of order $n = 8$.
+
+\begin{proposition}[Connected Log-Concavity Obstruction at $n = 8$]
+\label{prop:lc}
+Let $G_8$ be the connected simple graph of order $n = 8$ ($\delta = 2$, $\Delta = 5$) obtained by joining $K_3$ and $K_5$ with a single bridge edge $\{u, v\}$ ($u \in V(K_3),\, v \in V(K_5)$). Then
+\[
+  D_t(G_8, x) \;=\; x^2 + 6x^3 + 37x^4 + 44x^5 + 26x^6 + 8x^7 + x^8,
+\]
+which fails log-concavity at $k = 3$: $d_t(G_8, 3)^2 = 36 < 37 = d_t(G_8, 2)\, d_t(G_8, 4)$.
+\end{proposition}
+
+\begin{proof}
+Partition total dominating sets $S$ of $G_8$ by $S \cap \{u, v\}$:
+\begin{itemize}[leftmargin=*, itemsep=1pt]
+  \item $u, v \in S$: all $6$ remaining vertices are unconstrained, contributing $x^2(1+x)^6$.
+  \item $u \in S, v \notin S$: $u$ needs a neighbor in $V(K_3)\setminus\{u\}$ while $V(K_5)\setminus\{v\} \cong K_4$ must totally dominate itself, contributing $x((1+x)^2 - 1)((1+x)^4 - 1 - 4x)$.
+  \item $u \notin S, v \in S$: symmetrically, $x \cdot x^2((1+x)^4 - 1)$.
+  \item $u, v \notin S$: both $V(K_3)\setminus\{u\} \cong K_2$ and $V(K_5)\setminus\{v\} \cong K_4$ must totally dominate themselves, contributing $x^2((1+x)^4 - 1 - 4x)$.
+\end{itemize}
+Summing these four polynomials gives $x^2 + 6x^3 + 37x^4 + 44x^5 + 26x^6 + 8x^7 + x^8$.
+\end{proof}
+
+% =============================================================================
+\section{Concluding Remarks}
+% =============================================================================
+
+Taken together, the results of this paper show that the coefficient sequences and root loci of open-neighborhood total domination polynomials exhibit none of the global regularity conjectured in~\cite{AlikhaniJafari2016}. Despite universal monotonicity throughout the lower half $[0, \lceil n/2 \rceil]$, cooperative switching in the upper half permits arbitrarily many arbitrarily deep peaks even within connected bipartite graphs (Theorem~\ref{thm:multipeak}), and arbitrarily deep non-unimodality persists at uniformly bounded maximum degree $\Delta(G) \le 20$ (Theorem~\ref{thm:bounded}). In contrast with ordinary domination polynomials, where bipartite factorization is absent and integer-root counterexamples require intricate transfer-matrix cancellations, the bipartite product identity $D_t(G, x) = D(A \to B; x) \cdot D(B \to A; x)$ simultaneously illuminates both phenomena: sparse edge-subdivision switches $S(K_p)$ drive our smallest unimodality counterexamples (Theorems~\ref{thm:clq} and~\ref{thm:bip}), yield complex-plane root density via the closed-neighborhood lift $\Btilde(H)$ (Theorem~\ref{thm:roots}), and realize every non-positive integer root directly (Proposition~\ref{prop:introots}).
+
+From a methodological standpoint, combining elementary generating-function decompositions with pure-kernel Kronecker extraction in Lean~4 provides a lightweight blueprint for machine-checking large-order combinatorial polynomial inequalities without external libraries or floating-point arithmetic. Together with the standalone zero-float verifier and exact rational interval certificate in Appendix~\ref{app:certificate}, all explicit counterexamples, integer-root characterizations, and continuum bounds reported here are independently reproducible from first principles.
+
+% =============================================================================
+\section*{Acknowledgments and Use of AI Assistance}
+% =============================================================================
+
+During the exploratory and formalization phases of this work, the author used Google's Gemini~4~Neon as an interactive research assistant to explore candidate graph gadgets, test proof strategies, and assist in drafting the Lean~4 formalization (\texttt{TotalDomDisproof.lean}). To ensure complete mathematical rigor without relying on unverified model outputs, the disproofs of Conjectures~2.9 and~3.10 and the $\Z_{\le 0}$ integer-root characterization are mechanically verified from first principles inside the Lean~4 kernel (standard axioms only, zero \texttt{sorry}, zero \texttt{native\_decide}), and every exact coefficient table and rational interval bound is independently certified by the accompanying zero-float Python verification script (\texttt{verify\_all.py}). All proofs, computations, and exposition have been reviewed by the author, who assumes full responsibility for the mathematical correctness of the manuscript.
+
+% =============================================================================
+\appendix
+\section{Exact Rational Interval Certificate for Theorem~\ref{thm:bounded}}
+\label{app:certificate}
+% =============================================================================
+
+This appendix documents the zero-float exact rational interval certificate establishing the uniform continuum inequality in Step~4 of Theorem~\ref{thm:bounded}:
+\begin{equation}
+\label{eq:cert-goal}
+  \forall p \in [0, 1], \qquad \min_{x \in \{\frac{51}{50},\, 1,\, \frac{49}{50}\}} \bigl(\phi_{\mathrm{up}}(p, x) - 2\ln 2\bigr) \;\le\; -\frac{1}{1000}.
+\end{equation}
+
+\subsection{Exact Rational Logarithm Enclosures}
+For any positive rational $y \in \mathbb{Q}_{>0}$, write $t := (y - 1)/(y + 1) \in (-1, 1)$. The convergent series
+\[
+  \ln y \;=\; 2 \sum_{j=0}^{\infty} \frac{t^{2j+1}}{2j+1} \;=\; S_M(t) + R_M(t), \qquad S_M(t) := 2\sum_{j=0}^{M-1} \frac{t^{2j+1}}{2j+1},
+\]
+satisfies the elementary geometric remainder bound
+\[
+  |R_M(t)| \;\le\; \frac{2 |t|^{2M+1}}{(2M + 1)(1 - t^2)} \;=:\; E_M(t).
+\]
+When $y \notin [\frac{1}{2}, 2]$, we first reduce $y = 2^k \tilde{y}$ with $k \in \Z$ and $\tilde{y} \in [\frac{1}{2}, 2]$ (so $|t| \le \frac{1}{3}$), and combine $k\cdot [\underline{\ln 2}, \overline{\ln 2}]$ with $[S_M(\tilde{t}) - E_M(\tilde{t}),\, S_M(\tilde{t}) + E_M(\tilde{t})]$ using exact rational (\texttt{Fraction}) arithmetic. With $M = 30$ terms, $\ln 2$ and $\alpha^* = \frac{2\ln 2}{\ln(855/512)}$ are rigorously bracketed to more than $25$ decimal places:
+\[
+  \ln 2 \in [0.693147180559,\, 0.693147180560], \qquad
+  \alpha^* \in [2.703504219464,\, 2.703504219465].
+\]
+At the three witness tilts $x \in \{\frac{51}{50}, 1, \frac{49}{50}\}$, the exact rational gadget ratios $\lambda(x) = P(x)/Q(x) = 1 + ((1+x)^3 - 1)^3 / (x(1+x)^9)$ are
+\[
+  \lambda\!\left(\tfrac{51}{50}\right) = 1.6650992597\ldots, \qquad
+  \lambda(1) = \frac{855}{512} = 1.669921875, \qquad
+  \lambda\!\left(\tfrac{49}{50}\right) = 1.6746650900\ldots.
+\]
+
+\subsection{Monotonicity-Based Interval Upper Bound}
+Fix a witness $x \in \{\frac{51}{50}, 1, \frac{49}{50}\}$ (so $1 + 2x > 1$ and $\lambda(x) > 1$) and any rational subinterval $I = [p_{\mathrm{lo}}, p_{\mathrm{hi}}] \subseteq [0, 1]$. Every $p$-dependent summand in $\phi_{\mathrm{up}}(p, x) - 2\ln 2$ is bounded uniformly on $I$ using exact rational arithmetic ($M = 20$ for interval-dependent logs, $M = 30$ for $x$-constants):
+\begin{enumerate}[label=(\roman*), leftmargin=*, itemsep=2pt]
+  \item \emph{Binary entropy $H(p)$:} Since $H$ increases on $[0, \frac{1}{2}]$ and decreases on $[\frac{1}{2}, 1]$, $\sup_{p \in I} H(p) = H(p^*)$ where $p^* = p_{\mathrm{hi}}$ if $p_{\mathrm{hi}} \le \frac{1}{2}$, $p^* = p_{\mathrm{lo}}$ if $p_{\mathrm{lo}} \ge \frac{1}{2}$, and $p^* = \frac{1}{2}$ otherwise (giving $\overline{\ln 2}$). For $p^* \in (0, 1)$, $H(p^*) \le -p^*\underline{\ln}(p^*) - (1 - p^*)\underline{\ln}(1 - p^*)$.
+  \item \emph{Linear terms:} $2p\ln x \le 2 p_{\mathrm{hi}}\overline{\ln x}$ when $\overline{\ln x} \ge 0$ (and $\le 2 p_{\mathrm{lo}}\overline{\ln x}$ when $\overline{\ln x} < 0$), and $(1 - p)\ln(1 + 2x) \le (1 - p_{\mathrm{lo}})\overline{\ln(1 + 2x)}$.
+  \item \emph{Hyperedge-tilting term:} Since $\lambda(x) > 1$, $\ln(1 + (\lambda(x) - 1)p^7) \le \overline{\ln}(1 + (\lambda(x) - 1)p_{\mathrm{hi}}^7)$. Adding $\overline{\ln}\bigl(\frac{Q(x)R_{\mathrm{gad}}(x)}{Q(1)R_{\mathrm{gad}}(1)}\bigr)$ yields an upper bound $U_I(x)$; multiplying by $\overline{\alpha^*}$ if $U_I(x) \ge 0$ and $\underline{\alpha^*}$ if $U_I(x) < 0$ is valid on all of $I$.
+  \item \emph{Constant shift:} $\ln\frac{x^2(1+x)^2}{4} - \mu_{\mathrm{mid}}\ln x - 2\ln 2 \le \overline{\ln}\bigl(\frac{x^2(1+x)^2}{4}\bigr) - \mu_{\mathrm{mid}}\underline{\ln x} - 2\underline{\ln 2}$.
+\end{enumerate}
+Summing (i)--(iv) yields an exact rational number $\overline{\Phi}(I, x) \in \mathbb{Q}$ satisfying $\sup_{p \in I}(\phi_{\mathrm{up}}(p, x) - 2\ln 2) \le \overline{\Phi}(I, x)$.
+
+\subsection{Certified Dyadic Partition of $[0, 1]$}
+Starting from $[0, 1]$ and recursively bisecting any interval $I$ for which $\min_{x \in \{\frac{51}{50}, 1, \frac{49}{50}\}} \overline{\Phi}(I, x) > -\frac{1}{1000}$, the verification routine \texttt{verify\_theorem4\_continuum()} in \texttt{verify\_all.py} terminates with exactly $153$ disjoint dyadic subintervals tiling $[0, 1]$ with zero gaps. Grouping contiguous certified subintervals by their winning witness $x$ produces the three exact regions in Table~\ref{tab:cert}, certifying \eqref{eq:cert-goal} with global maximum upper bound $\le -0.001002 < -\frac{1}{1000}$.
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Certified Region in $[0, 1]$ & Witness $x$ & Dyadic Subintervals & Min.\ Width & Max.\ Certified $\overline{\Phi}(I, x)$ \\
+\midrule
+$[0,\, \frac{11}{32}] = [0,\, 0.34375]$ & $51/50$ & $70$ & $2^{-10}$ & $\le -0.001002$ \\
+$[\frac{11}{32},\, \frac{3}{4}] = [0.34375,\, 0.75]$ & $1$ & $5$ & $2^{-5}$ & $\le -0.001878$ \\
+$[\frac{3}{4},\, 1] = [0.75,\, 1]$ & $49/50$ & $78$ & $2^{-14}$ & $\le -0.001011$ \\
+\midrule
+\textbf{Total partition of $[0, 1]$} & --- & $\mathbf{153}$ & $2^{-14}$ & $\mathbf{\le -0.001002 < -10^{-3}}$ \\
+\bottomrule
+\end{tabular}
+\caption{Summary of the exact rational $153$-interval certificate verifying \eqref{eq:cert-goal} across all $p \in [0, 1]$ (reproducible in $< 2$ seconds with zero floating-point operations via \texttt{verify\_all.py}).}
+\label{tab:cert}
+\end{table}
+
+% =============================================================================
+\begin{thebibliography}{99}
+
+\bibitem{AdiprasitoHuhKatz2018}
+K.~Adiprasito, J.~Huh, and E.~Katz,
+\emph{Hodge theory for combinatorial geometries},
+Ann.\ of Math.\ (2) \textbf{188} (2018), no.~2, 381--452.
+
+\bibitem{AMSE1987}
+Y.~Alavi, P.~J.~Malde, A.~J.~Schwenk, and P.~Erd\H{o}s,
+\emph{The vertex independence sequence of a graph is not constrained},
+Congr.\ Numer.\ \textbf{58} (1987), 15--23.
+
+\bibitem{AlikhaniJafari2016}
+S.~Alikhani and N.~Jafari,
+\emph{On the roots of total domination polynomial of graphs},
+arXiv:1605.02222 (2016); J.\ Discrete Math.\ Sci.\ Cryptogr.\ \textbf{23} (2020), no.~4, 795--807.
+
+\bibitem{AlikhaniJafari2019}
+S.~Alikhani and N.~Jafari,
+\emph{On the roots of total domination polynomial of graphs, II},
+arXiv:1910.05776 (2019).
+
+\bibitem{AlikhaniJafari2025}
+S.~Alikhani and N.~Jafari,
+\emph{More on total domination polynomial and $\mathcal{D}_t$-equivalence classes of some graphs},
+J.\ Algebraic Systems \textbf{13} (2025), no.~2, 77--94 (arXiv:2106.06702).
+
+\bibitem{AlikhaniPeng2009}
+S.~Alikhani and Y.~H.~Peng,
+\emph{Introduction to domination polynomial of a graph},
+Ars Combin.\ \textbf{114} (2014), 257--266 (arXiv:0905.2251, 2009).
+
+\bibitem{BeatonBrown2022}
+I.~Beaton and J.~I.~Brown,
+\emph{On the unimodality of domination polynomials},
+Graphs Combin.\ \textbf{38} (2022), no.~3, Paper No.~90 (arXiv:2012.11813).
+
+\bibitem{BrownTufts2014}
+J.~I.~Brown and J.~Tufts,
+\emph{On the roots of domination polynomials},
+Graphs Combin.\ \textbf{30} (2014), no.~3, 527--547.
+
+\bibitem{Chalmers2026}
+L.~R.~Chalmers,
+\emph{The Alikhani--Peng conjecture is false: arbitrarily many deep peaks and sharp bounds for domination polynomials},
+Preprint, University of Otago (October 2026).
+
+\bibitem{Dod2016}
+M.~Dod,
+\emph{Graph products of the trivariate total domination polynomial and related polynomials},
+Discrete Appl.\ Math.\ \textbf{209} (2016), 92--101.
+
+\bibitem{HeilmannLieb1972}
+O.~J.~Heilmann and E.~H.~Lieb,
+\emph{Theory of monomer-dimer systems},
+Comm.\ Math.\ Phys.\ \textbf{25} (1972), 190--232.
+
+\bibitem{HuShanWangWei2016}
+J.~Hu, E.~Shan, S.~Wang, C.~Wang, and B.~Wei,
+\emph{Total domination polynomials of graphs},
+arXiv:1607.00400 (2016).
+
+\bibitem{Huh2012}
+J.~Huh,
+\emph{Milnor numbers of projective hypersurfaces and the chromatic polynomial of graphs},
+J.\ Amer.\ Math.\ Soc.\ \textbf{25} (2012), no.~3, 907--927.
+
+\bibitem{KadrawiLevit2023}
+O.~Kadrawi and V.~E.~Levit,
+\emph{The independence polynomial of trees is not always log-concave starting from order 26},
+arXiv:2305.01784 (2023).
+
+\bibitem{LatheeshkumarAnilKumar2017}
+A.~R.~Latheeshkumar and V.~Anil Kumar,
+\emph{On total domination polynomials},
+Far East J.\ Math.\ Sci.\ (FJMS) \textbf{102} (2017), no.~10, 2277--2289.
+
+\bibitem{Newton2026}
+T.~Newton,
+\emph{Zero forcing is not unimodal},
+arXiv:2611.11352 (November 2026).
+
+\bibitem{ShaoZhao2026}
+P.~Shao and C.~Zhao,
+\emph{On the roots of connected domination polynomials},
+arXiv:2609.06569 (September 2026).
+
+\end{thebibliography}
+
+\end{document}
