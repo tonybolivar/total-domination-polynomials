@@ -1,3 +1,7 @@
+module
+
+@[expose] public section
+
 /-!
 # Formal Disproof of Alikhani & Jafari (2016/2020) Conjectures 2.9 and 3.10
   - Conjecture 2.9: "The total domination polynomial of a graph is unimodal"
@@ -58,7 +62,7 @@ theorem Reachable.symm {V : Type} {G : SimpleGraph V} {u v : V}
   | step hadj _ ih => exact ih.trans (Reachable.step (G.symm hadj) (Reachable.refl _))
 
 def IsConnected {V : Type} (G : SimpleGraph V) : Prop :=
-  ∀ u v : V, Reachable G u v
+  Nonempty V ∧ ∀ u v : V, Reachable G u v
 
 /-- Open-neighborhood total dominating set: EVERY vertex `v` (including `v ∈ S`)
     has a neighbor `u` in `S` (since `G.loopless`, `u ≠ v` automatically). -/
@@ -92,10 +96,10 @@ def IsUnimodal (a : Nat → Nat) (n : Nat) : Prop :=
     (∀ i : Nat, m ≤ i → i < n → a (i + 1) ≤ a i)
 
 /-- **Alikhani & Jafari (2016/2020), Conjecture 2.9**:
-    Every finite simple graph without isolated vertices has a unimodal
+    Every finite nonempty simple graph without isolated vertices has a unimodal
     total domination polynomial. -/
 def AlikhaniJafariConjecture2_9 : Prop :=
-  ∀ (n : Nat) (G : SimpleGraph (Fin n)) [DecidableRel G.adj],
+  ∀ (n : Nat), 0 < n → ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.adj],
     NoIsolated G → IsUnimodal (totalDomCoeff G) n
 
 /-! ## Section 2: Unimodality Dip Refutation & Base-`B` Coefficient Extraction -/
@@ -1109,7 +1113,7 @@ theorem G_clq_raw_to_hub (v : VClq) : Reachable G_clq_raw v (.inl ⟨1, by omega
         (Reachable.step (by simp [G_clq_raw, adjClqBool]) (Reachable.refl _))
 
 theorem G_star_connected : IsConnected G_star := by
-  intro u v
+  refine ⟨⟨⟨0, by omega⟩⟩, fun u v => ?_⟩
   have h1 : Reachable G_clq_raw (equivVClq.invFun u) (equivVClq.invFun v) :=
     (G_clq_raw_to_hub _).trans (G_clq_raw_to_hub _).symm
   have htr : ∀ a b : VClq, Reachable G_clq_raw a b →
@@ -2565,11 +2569,9 @@ theorem connected_counterexample_AlikhaniJafariConjecture2_9 :
 /-- **MAIN THEOREM 2 (Disproof of Alikhani & Jafari 2016/2020 Conjecture 2.9):** -/
 theorem not_AlikhaniJafariConjecture2_9 : ¬ AlikhaniJafariConjecture2_9 := by
   intro hconj
-  rcases connected_counterexample_AlikhaniJafariConjecture2_9 with ⟨n, G, hdec, _, hnoiso, hnotuni⟩
-  exact hnotuni (@hconj n G hdec hnoiso)
-
-#print axioms connected_counterexample_AlikhaniJafariConjecture2_9
-#print axioms not_AlikhaniJafariConjecture2_9
+  rcases connected_counterexample_AlikhaniJafariConjecture2_9 with ⟨n, G, hdec, hconn, hnoiso, hnotuni⟩
+  rcases hconn.1 with ⟨v0⟩
+  exact hnotuni (@hconj n (Nat.lt_of_le_of_lt (Nat.zero_le _) v0.isLt) G hdec hnoiso)
 
 /-! ## Section 7: Formal Disproof of Conjecture 3.10 & Exact Integer-Root Characterization
 
@@ -2598,10 +2600,10 @@ def polyEvalInt (c : Nat → Nat) : Nat → Int → Int
   | n + 1, x => polyEvalInt c n x + (c (n + 1) : Int) * x ^ (n + 1)
 
 /-- **Alikhani & Jafari (2016/2020), Conjecture 3.10**:
-    Every integer root of the total domination polynomial of a finite simple graph
+    Every integer root of the total domination polynomial of a finite nonempty simple graph
     without isolated vertices lies in `{-3, -2, -1, 0}`. -/
 def AlikhaniJafariConjecture3_10 : Prop :=
-  ∀ (n : Nat) (G : SimpleGraph (Fin n)) [DecidableRel G.adj],
+  ∀ (n : Nat), 0 < n → ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.adj],
     NoIsolated G →
     ∀ (r : Int), polyEvalInt (totalDomCoeff G) n r = 0 →
       r = -3 ∨ r = -2 ∨ r = -1 ∨ r = 0
@@ -2872,7 +2874,7 @@ theorem G_SK_reach_zero (r : Nat) (hr : 2 ≤ r) (v : Fin (r + numPairs r)) :
     exact Reachable.step hadj (hA (decodePairGen r e).1)
 
 theorem G_SK_connected (r : Nat) (hr : 2 ≤ r) : IsConnected (G_SK r) :=
-  fun u v => (G_SK_reach_zero r hr u).trans (G_SK_reach_zero r hr v).symm
+  ⟨⟨⟨0, by omega⟩⟩, fun u v => (G_SK_reach_zero r hr u).trans (G_SK_reach_zero r hr v).symm⟩
 
 /-! ### Combinatorial Weight Lemmas for Vertex Covers of `K_r` -/
 
@@ -3278,7 +3280,7 @@ theorem every_neg_int_le_neg2_is_totalDom_root (r : Nat) (hr : 2 ≤ r) :
 theorem not_AlikhaniJafariConjecture3_10 : ¬ AlikhaniJafariConjecture3_10 := by
   intro hconj
   have hroot := G_SK_root_neg 4 (by omega)
-  have hmem := @hconj (4 + numPairs 4) (G_SK 4) (instDecidableG_SK 4)
+  have hmem := @hconj (4 + numPairs 4) (by omega) (G_SK 4) (instDecidableG_SK 4)
     (G_SK_noIsolated 4 (by omega)) (-4 : Int) hroot
   omega
 
@@ -3341,7 +3343,7 @@ theorem G_P4_connected : IsConnected G_P4 := by
     | ⟨3, _⟩ =>
       have h32 : G_P4.adj ⟨3, by decide⟩ v2 := G_P4_adj_of_diff _ v2 (Or.inr rfl)
       exact Reachable.step h32 (Reachable.step h21 (Reachable.step h10 (Reachable.refl _)))
-  exact fun u v => (hreach u).trans (hreach v).symm
+  exact ⟨⟨⟨0, by decide⟩⟩, fun u v => (hreach u).trans (hreach v).symm⟩
 
 theorem G_P4_root_neg1 : polyEvalInt (totalDomCoeff G_P4) 4 (-1) = 0 := by decide
 theorem G_P4_root_zero : polyEvalInt (totalDomCoeff G_P4) 4 0 = 0 := by decide
@@ -3420,9 +3422,5 @@ theorem integer_root_totalDom_iff (r : Int) :
         have hr_eq : -(r.natAbs : Int) = r := by omega
         rw [← hr_eq]
         exact every_neg_int_le_neg2_is_totalDom_root r.natAbs hk
-
-#print axioms every_neg_int_le_neg2_is_totalDom_root
-#print axioms not_AlikhaniJafariConjecture3_10
-#print axioms integer_root_totalDom_iff
 
 end TotalDomDisproof

@@ -1,6 +1,14 @@
 name = "TotalDomDisproof"
 version = "0.1.0"
-defaultTargets = ["TotalDomDisproof"]
+defaultTargets = ["TotalDomDisproof", "Challenge", "Solution"]
 
 [[lean_lib]]
 name = "TotalDomDisproof"
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]

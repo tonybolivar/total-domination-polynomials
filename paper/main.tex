@@ -657,9 +657,19 @@ Taken together, the results of this paper show that the coefficient sequences an
 From a methodological standpoint, combining elementary generating-function decompositions with pure-kernel Kronecker extraction in Lean~4 provides a lightweight blueprint for machine-checking large-order combinatorial polynomial inequalities without external libraries or floating-point arithmetic. Together with the standalone zero-float verifier and exact rational interval certificate in Appendix~\ref{app:certificate}, all explicit counterexamples, integer-root characterizations, and continuum bounds reported here are independently reproducible from first principles.
 
 % =============================================================================
-\section*{Acknowledgments and Use of AI Assistance}
+\section*{Declarations}
 % =============================================================================
 
+\paragraph{Funding.}
+The author declares that no funds, grants, or other support were received during the preparation of this manuscript.
+
+\paragraph{Competing Interests.}
+The author has no relevant financial or non-financial interests to disclose.
+
+\paragraph{Data and Code Availability.}
+No external datasets were generated or analyzed during this study. All Lean~4 formalization files (\texttt{lean/TotalDomDisproof.lean}, pinned to \texttt{leanprover/lean4:v4.35.0}), the standalone zero-float Python verification suite (\texttt{scripts/verify\_all.py}), and figure-generation code (\texttt{scripts/generate\_figures.py}) are publicly available at \url{https://github.com/tonybolivar/total-domination-polynomials}.
+
+\paragraph{Use of AI Assistance.}
 During the exploratory and formalization phases of this work, the author used Google's Gemini~4~Neon as an interactive research assistant to explore candidate graph gadgets, test proof strategies, and assist in drafting the Lean~4 formalization (\texttt{TotalDomDisproof.lean}). To ensure complete mathematical rigor without relying on unverified model outputs, the disproofs of Conjectures~2.9 and~3.10 and the $\Z_{\le 0}$ integer-root characterization are mechanically verified from first principles inside the Lean~4 kernel (standard axioms only, zero \texttt{sorry}, zero \texttt{native\_decide}), and every exact coefficient table and rational interval bound is independently certified by the accompanying zero-float Python verification script (\texttt{verify\_all.py}). All proofs, computations, and exposition have been reviewed by the author, who assumes full responsibility for the mathematical correctness of the manuscript.
 
 % =============================================================================

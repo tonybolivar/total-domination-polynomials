@@ -1,0 +1,181 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Disproof of the Alikhani-Jafari Conjectures on Total Domination Polynomials"
+  description: >-
+    A zero-dependency Lean 4 formalization disproving both Conjecture 2.9 (unimodality)
+    and Conjecture 3.10 (integer roots in {-3, -2, -1, 0}) of Alikhani and Jafari
+    (arXiv:1605.02222, 2016; J. Discrete Math. Sci. Cryptogr. 23(4), 2020) for
+    open-neighborhood total domination polynomials D_t(G, x). For Conjecture 2.9, we
+    construct an explicit connected isolate-free simple graph G_star on 5,068 vertices
+    (an anchored subdivided-K_24 clique-switch graph), formally prove its exact
+    generating-function identity in Lean 4, and certify the strict non-unimodal valley
+    d_t(G_star, 2685) > d_t(G_star, 2720) < d_t(G_star, 2731) via pure-kernel Kronecker
+    substitution at base B = 2^5070 without native_decide. For Conjecture 3.10, we prove
+    for every integer r >= 2 that the connected bipartite edge-subdivision graph S(K_r)
+    on r + r(r-1)/2 vertices satisfies D_t(S(K_r), -r) = 0, giving the 10-vertex
+    counterexample S(K_4) with root -4, and combine S(K_r) with P_4 (roots 0 and -1)
+    and coefficient positivity for x > 0 to prove that an integer r is a root of
+    D_t(G, x) for some finite connected bipartite isolate-free graph G if and only if
+    r <= 0.
+  authors:
+    - "Anthony Bolivar"
+  license: "MIT"
+  responsible_maintainers:
+    - "Anthony Bolivar"
+
+classification:
+  arxiv: ["math.CO"]
+  msc2020: ["05C31", "05C69", "05A20"]
+
+sources:
+  - title: "Non-Unimodality and Root Distributions of Total Domination Polynomials: Disproving the Alikhani-Jafari Conjectures"
+    authors:
+      - "Anthony Bolivar"
+    type: "original-proof"
+    location: "https://github.com/tonybolivar/total-domination-polynomials"
+    relationship: "other"
+    note: >-
+      Original disproofs of Alikhani-Jafari Conjectures 2.9 and 3.10 and the complete
+      Z_{<= 0} integer-root characterization, first presented jointly in this repository
+      and the accompanying manuscript (submitted to Graphs and Combinatorics in November
+      2026). A literature search across arXiv and published citations of Alikhani-Jafari
+      (2016/2020) found no prior published disproof of Conjecture 2.9 or Conjecture 3.10,
+      though unpublished work cannot be ruled out.
+    license: "MIT"
+    author_endorsement: "participated"
+  - title: "On the roots of total domination polynomial of graphs"
+    authors:
+      - "Saeid Alikhani"
+      - "Nima Jafari"
+    id: "arXiv:1605.02222"
+    type: "paper"
+    location: "J. Discrete Math. Sci. Cryptogr. 23(4) (2020), 795-807; https://arxiv.org/abs/1605.02222"
+    relationship: "background"
+    note: >-
+      Poses Conjecture 2.9 (unimodality of the total domination polynomial D_t(G, x)
+      for graphs without isolated vertices) and Conjecture 3.10 (every integer root of
+      D_t(G, x) lies in {-3, -2, -1, 0}), both disproved here.
+    author_endorsement: "not-contacted"
+  - title: "On total domination polynomials"
+    authors:
+      - "A. R. Latheeshkumar"
+      - "V. Anil Kumar"
+    type: "paper"
+    location: "Far East J. Math. Sci. (FJMS) 102(10) (2017), 2277-2289"
+    relationship: "background"
+    note: >-
+      Background on bipartite total domination polynomials and the factorization
+      D_t(G, x) = D(A -> B; x) * D(B -> A; x) underlying the S(K_r) integer-root proof.
+    author_endorsement: "not-contacted"
+
+related_formalizations: []
+
+status:
+  scope: >-
+    Formally proves all five compared declarations in pure Lean 4 core (v4.35.0, zero
+    Mathlib or external packages, zero sorry in Solution/TotalDomDisproof, zero
+    native_decide, standard axioms [propext, Quot.sound, Classical.choice] only):
+    (1) existence of a connected isolate-free non-unimodal graph G_star (n = 5,068),
+    (2) negation of Alikhani-Jafari Conjecture 2.9, (3) every integer -r (r >= 2) as
+    a root of D_t(S(K_r), x) for connected bipartite S(K_r), (4) negation of
+    Alikhani-Jafari Conjecture 3.10 via S(K_4) (n = 10, root -4), and (5) exact
+    characterization of integer roots as Z_{<= 0} over connected bipartite isolate-free
+    graphs. Additional results in the companion paper (compact bipartite non-unimodal
+    witnesses at n = 6,852 and n = 7,605, K-peak connected bipartite towers, bounded
+    maximum degree Delta <= 20 non-unimodality, complex root density via closed-neighborhood
+    lifts, and n = 8 non-log-concavity) are proved in paper/main.tex and checked by the
+    zero-float Python verifier scripts/verify_all.py rather than in Lean.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini 4 Neon"]
+      framework: "Antigravity"
+      tool_setup: >-
+        Human-directed mathematical research and Lean 4 formalization workflow using
+        Gemini 4 Neon via Antigravity alongside local Lean 4 v4.35.0 kernel checking,
+        Comparator/NanoDa verification, and independent zero-float Python brute-force
+        verification scripts.
+      cost:
+        wall_time: "several days"
+        spend_usd: "subscription-based"
+        hardware: "local Apple Silicon laptop"
+      prompting_notes: >-
+        Iterative counterexample construction, generating-function proof engineering,
+        zero-dependency Lean 4 formalization, Kronecker-substitution kernel certification,
+        and brute-force Python cross-validation.
+  spend_usd: "subscription-based"
+  notes: >-
+    Anthony Bolivar selected and directed the research problem, inspected the formal
+    definitions, theorem statements, and proof architecture, and verified the Lean builds
+    and companion paper/scripts. Gemini 4 Neon assisted with candidate counterexample
+    discovery, algebraic derivations, and Lean 4 proof authoring.
+
+fidelity:
+  divergences: >-
+    (1) Graphs are formalized directly in zero-dependency Lean 4 core as SimpleGraph
+    (Fin n) with an explicit [DecidableRel G.adj] argument so totalDomCoeff is directly
+    computable without Mathlib; classically every relation admits a DecidableRel instance
+    and totalDomCoeff is independent of the instance. (2) polyEvalInt sums from k = 0 to n,
+    which equals Alikhani-Jafari's sum from k = gamma_t(G) to n identically because
+    d_t(G, k) = 0 for all k < gamma_t(G). (3) IsConnected requires Nonempty V and both
+    conjecture predicates require 0 < n to exclude the empty graph Fin 0, matching
+    standard graph-theory conventions. (4) Only the Conjecture 2.9 disproof (via G_star),
+    the Conjecture 3.10 disproof (via S(K_4)), and the Z_{<= 0} integer-root
+    characterization are formalized in Lean; the companion paper proves additional
+    bipartite, multi-peak, bounded-degree, and complex-root theorems outside Lean.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Author-checked definitions, theorem statements, axiom sets, and Comparator results
+    against Alikhani-Jafari (2016/2020) and independent zero-float Python brute-force
+    checks (scripts/verify_all.py). Not yet externally peer-reviewed; companion
+    manuscript submitted to Graphs and Combinatorics in November 2026.
+
+alignment:
+  namespace: "TotalDomDisproof"
+  statements:
+    - source: "Paper Theorem 1 (Section 3) / Alikhani-Jafari (2016/2020) Conjecture 2.9"
+      lean: "TotalDomDisproof.connected_counterexample_AlikhaniJafariConjecture2_9"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Exhibits the explicit connected isolate-free graph G_star on 5,068 vertices and
+        proves non-unimodality of D_t(G_star, x) via the pure-kernel Kronecker valley
+        d_t(2685) > d_t(2720) < d_t(2731).
+    - source: "Alikhani-Jafari (2016/2020) Conjecture 2.9"
+      lean: "TotalDomDisproof.not_AlikhaniJafariConjecture2_9"
+      module: "Solution"
+      status: "proved"
+      note: "Direct negation of Conjecture 2.9 deduced from G_star."
+    - source: "Paper Proposition 1 (Section 6) / Alikhani-Jafari (2016/2020) Conjecture 3.10"
+      lean: "TotalDomDisproof.every_neg_int_le_neg2_is_totalDom_root"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Proves for all r >= 2 that -r is a root of D_t(S(K_r), x), where S(K_r) is
+        connected, bipartite, and isolate-free on r + r(r-1)/2 vertices.
+    - source: "Alikhani-Jafari (2016/2020) Conjecture 3.10"
+      lean: "TotalDomDisproof.not_AlikhaniJafariConjecture3_10"
+      module: "Solution"
+      status: "proved"
+      note: "Direct negation of Conjecture 3.10 witnessed by S(K_4) (n = 10, root -4)."
+    - source: "Paper Proposition 1 (Section 6)"
+      lean: "TotalDomDisproof.integer_root_totalDom_iff"
+      module: "Solution"
+      status: "proved"
+      note: >-
+        Exact characterization: an integer r is a root of D_t(G, x) for some finite
+        connected bipartite isolate-free graph G iff r <= 0 (using S(K_r) for r <= -2,
+        P_4 for r in {-1, 0}, and positivity of coefficients for r > 0).
+
+acknowledgements: >-
+  Lean 4 (v4.35.0) and its bundled Comparator, NanoDa, and con-ron verification tools;
+  S. Alikhani and N. Jafari for formulating Conjectures 2.9 and 3.10.

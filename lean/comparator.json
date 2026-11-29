@@ -1,0 +1,14 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "TotalDomDisproof.connected_counterexample_AlikhaniJafariConjecture2_9",
+    "TotalDomDisproof.not_AlikhaniJafariConjecture2_9",
+    "TotalDomDisproof.every_neg_int_le_neg2_is_totalDom_root",
+    "TotalDomDisproof.not_AlikhaniJafariConjecture3_10",
+    "TotalDomDisproof.integer_root_totalDom_iff"
+  ],
+  "definition_names": [],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"],
+  "enable_nanoda": true
+}
